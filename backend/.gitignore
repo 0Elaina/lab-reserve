@@ -1,0 +1,35 @@
+# Virtual environment
+.venv/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+
+# Environment variables (keep template tracked)
+.env
+.env.*
+!.env.example
+
+# Local SQLite database files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Runtime logs (including rotated app.log.1, app.log.2, ...)
+logs/
+
+# Local uploaded files
+uploads/

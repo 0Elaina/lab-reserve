@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend CI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: test
+      DATABASE_URL: sqlite+aiosqlite:///./data/ci_test.db
+      JWT_SECRET_KEY: ci-only-secret-key-with-at-least-32-bytes-length
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install Python
+        run: uv python install
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Run Ruff lint
+        run: uv run ruff check .
+
+      - name: Verify Alembic migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+
+      - name: Verify app startup and OpenAPI schema
+        run: |
+          uv run python - <<'PY'
+          import asyncio
+          from lab_reserve.main import create_app
+
+          async def main() -> None:
+              app = create_app()
+              async with app.router.lifespan_context(app):
+                  spec = app.openapi()
+                  assert "/health" in spec["paths"]
+                  assert len(spec["paths"]) > 1
+
+          asyncio.run(main())
+          PY
