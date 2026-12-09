@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     STORAGE_URL_PREFIX: str = "/uploads"
     STORAGE_PUBLIC_BASE_URL: str = "/uploads"
 
+    # Initial Admin
+    INIT_ADMIN_USERNAME: str = "admin"
+    INIT_ADMIN_PASSWORD: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
