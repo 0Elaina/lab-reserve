@@ -15,7 +15,7 @@ class AuthSession(Base):
         primary_key=True,
         comment="会话主键",
     )
-    user_id: Mapped[int] = mapped_column(
+    account_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("user_accounts.id", ondelete="CASCADE"),
         nullable=False,
@@ -39,12 +39,6 @@ class AuthSession(Base):
         nullable=True,
         default=None,
         comment="会话吊销时间",
-    )
-    last_used_at: Mapped[datetime | None] = mapped_column(
-        UTCDateTime(),
-        nullable=True,
-        default=None,
-        comment="最近刷新时间",
     )
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime(),

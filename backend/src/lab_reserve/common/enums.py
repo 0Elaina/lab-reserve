@@ -6,6 +6,6 @@ class AccountType(StrEnum):
     ADMIN = "admin"
 
 
-class UserRole(StrEnum):
+class AccountRole(StrEnum):
     USER = "user"
     ADMIN = "admin"

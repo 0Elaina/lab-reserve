@@ -8,7 +8,7 @@ import uuid_utils
 from pwdlib import PasswordHash
 
 from lab_reserve.common.api_code import CommonApiCode
-from lab_reserve.common.enums import AccountType, UserRole
+from lab_reserve.common.enums import AccountRole, AccountType
 from lab_reserve.common.exception import BusinessException
 from lab_reserve.core.config import settings
 
@@ -47,7 +47,7 @@ _password_hash = PasswordHash.recommended()
 class TokenPayload:
     sub: str
     account_type: AccountType
-    role: UserRole
+    role: AccountRole
     token_type: TokenType
     jti: str
     iat: int
@@ -71,9 +71,9 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
 
 
 def _create_token(
-    user_id: str | int,
+    account_id: str | int,
     account_type: AccountType,
-    role: UserRole,
+    role: AccountRole,
     token_type: TokenType,
     expires_delta: timedelta,
     *,
@@ -85,7 +85,7 @@ def _create_token(
     iat = int(now.timestamp())
     exp = int(expire.timestamp())
     payload: dict[str, Any] = {
-        JwtClaim.SUB: str(user_id),
+        JwtClaim.SUB: str(account_id),
         JwtClaim.ACCOUNT_TYPE: account_type.value,
         JwtClaim.ROLE: role.value,
         JwtClaim.TOKEN_TYPE: token_type,
@@ -104,12 +104,12 @@ def _create_token(
 
 
 def create_access_token(
-    user_id: str | int,
+    account_id: str | int,
     account_type: AccountType,
-    role: UserRole,
+    role: AccountRole,
 ) -> str:
     return _create_token(
-        user_id=user_id,
+        account_id=account_id,
         account_type=account_type,
         role=role,
         token_type="access",
@@ -118,13 +118,13 @@ def create_access_token(
 
 
 def create_refresh_token(
-    user_id: str | int,
+    account_id: str | int,
     account_type: AccountType,
-    role: UserRole,
+    role: AccountRole,
     sid: str,
 ) -> IssuedToken:
     return _create_token(
-        user_id=user_id,
+        account_id=account_id,
         account_type=account_type,
         role=role,
         token_type="refresh",
@@ -160,7 +160,7 @@ def decode_token(token: str, expected_type: TokenType) -> TokenPayload:
 
     try:
         account_type = AccountType(str(raw[JwtClaim.ACCOUNT_TYPE]))
-        role = UserRole(str(raw[JwtClaim.ROLE]))
+        role = AccountRole(str(raw[JwtClaim.ROLE]))
     except ValueError as exc:
         raise BusinessException(CommonApiCode.UNAUTHORIZED, "无效的登录凭证") from exc
 
