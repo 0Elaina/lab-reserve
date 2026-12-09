@@ -169,7 +169,7 @@ docs/
 ```sql
 CREATE TABLE users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    gender TINYINT NOT NULL DEFAULT 0 COMMENT '性别：1=男, 2=女, 0=未知'
+    gender TINYINT NOT NULL DEFAULT 0 COMMENT '性别 (1=男, 2=女, 0=未知)'
 );
 ```
 ````
@@ -179,7 +179,7 @@ CREATE TABLE users (
 1. **禁止空表格**：不允许只有表头没有数据行的字段表或索引表。
 2. **禁止索引无理由**：每个索引必须说明具体应用场景，禁用万能描述。
 3. **禁止文档先行于实现**：表结构在建表 SQL 或迁移脚本执行后才归档。
-4. **禁止枚举映射缺失**：所有整数编码的枚举字段，文档表格和 SQL `COMMENT` 必须同时写明映射。
+4. **数据库注释简明**：SQL `COMMENT` 仅写简明语义并使用半角符号，不写字符串枚举取值与业务规则（仅整数编码枚举须注明映射）。
 
 ---
 
