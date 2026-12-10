@@ -7,6 +7,7 @@ from lab_reserve.common.exception import BusinessException
 from lab_reserve.common.utils.time_utils import utc_now
 from lab_reserve.core.config import settings
 from lab_reserve.core.security import create_access_token, create_refresh_token, decode_token
+from lab_reserve.modules.auth.constants import AuthApiCode
 from lab_reserve.modules.auth.models import AuthSession
 from lab_reserve.modules.auth.repository import AuthSessionRepository
 from lab_reserve.modules.auth.schemas import TokenResponse
@@ -51,11 +52,19 @@ class AuthSessionService:
         )
 
     async def verify_refresh_token(
-        self, refresh_token: str, *, allow_revoked: bool = False
+        self,
+        refresh_token: str,
+        *,
+        expected_account_type: AccountType,
+        allow_revoked: bool = False,
     ) -> tuple[int, AuthSession]:
         """校验刷新令牌合法性并返回账户标识与认证会话"""
         # 解码刷新令牌载荷
         payload = decode_token(refresh_token, expected_type="refresh")
+
+        # 校验令牌所属账号大类是否匹配当前入口
+        if payload.account_type != expected_account_type:
+            raise BusinessException(AuthApiCode.PORTAL_ACCESS_DENIED)
 
         # 解析账户标识
         try:

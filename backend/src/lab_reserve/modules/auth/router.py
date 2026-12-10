@@ -40,7 +40,7 @@ async def refresh(
     request: RefreshTokenRequest, auth_service: Annotated[AuthService, Depends(get_auth_service)]
 ) -> ApiResponse[AuthResponse]:
 
-    data = await auth_service.refresh(request)
+    data = await auth_service.refresh(request, account_type=AccountType.USER)
     return ApiResponse.success(data)
 
 
@@ -49,7 +49,7 @@ async def logout(
     request: RefreshTokenRequest, auth_service: Annotated[AuthService, Depends(get_auth_service)]
 ) -> ApiResponse[None]:
 
-    await auth_service.logout(request)
+    await auth_service.logout(request, account_type=AccountType.USER)
     return ApiResponse.success()
 
 
@@ -60,3 +60,21 @@ async def admin_login(
 
     data = await auth_service.login(request, account_type=AccountType.ADMIN)
     return ApiResponse.success(data)
+
+
+@admin_router.post("/refresh", summary="刷新管理端访问令牌")
+async def admin_refresh(
+    request: RefreshTokenRequest, auth_service: Annotated[AuthService, Depends(get_auth_service)]
+) -> ApiResponse[AuthResponse]:
+
+    data = await auth_service.refresh(request, account_type=AccountType.ADMIN)
+    return ApiResponse.success(data)
+
+
+@admin_router.post("/logout", summary="管理端退出登录")
+async def admin_logout(
+    request: RefreshTokenRequest, auth_service: Annotated[AuthService, Depends(get_auth_service)]
+) -> ApiResponse[None]:
+
+    await auth_service.logout(request, account_type=AccountType.ADMIN)
+    return ApiResponse.success()

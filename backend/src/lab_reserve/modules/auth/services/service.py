@@ -94,12 +94,18 @@ class AuthService:
             account=AuthAccountInfo.of(account),
         )
 
-    async def refresh(self, request: RefreshTokenRequest) -> AuthResponse:
+    async def refresh(
+        self,
+        request: RefreshTokenRequest,
+        *,
+        account_type: AccountType,
+    ) -> AuthResponse:
         """校验刷新令牌并轮换签发新的访问令牌与刷新令牌"""
 
         # 校验刷新令牌并获取账户标识与认证会话
         account_id, auth_session = await self._auth_session_service.verify_refresh_token(
-            request.refresh_token
+            request.refresh_token,
+            expected_account_type=account_type,
         )
 
         # 查询账户，不存在时吊销会话并拒绝刷新
@@ -108,6 +114,12 @@ class AuthService:
             await self._auth_session_service.revoke(auth_session)
             await self._session.commit()
             raise BusinessException(CommonApiCode.UNAUTHORIZED, "登录会话无效")
+
+        # 校验最新账户大类是否仍匹配当前入口
+        if account.account_type != account_type:
+            await self._auth_session_service.revoke(auth_session)
+            await self._session.commit()
+            raise BusinessException(AuthApiCode.PORTAL_ACCESS_DENIED)
 
         # 校验账户状态，非启用状态时吊销会话并拒绝刷新
         if account.status != AccountStatus.ACTIVE:
@@ -127,12 +139,19 @@ class AuthService:
             account=AuthAccountInfo.of(account),
         )
 
-    async def logout(self, request: RefreshTokenRequest) -> None:
+    async def logout(
+        self,
+        request: RefreshTokenRequest,
+        *,
+        account_type: AccountType,
+    ) -> None:
         """注销当前登录会话并吊销对应刷新令牌"""
 
         # 校验刷新令牌并允许已吊销会话以保证登出幂等
         _, auth_session = await self._auth_session_service.verify_refresh_token(
-            request.refresh_token, allow_revoked=True
+            request.refresh_token,
+            expected_account_type=account_type,
+            allow_revoked=True,
         )
         # 会话已吊销时直接返回
         if auth_session.revoked_at is not None:
