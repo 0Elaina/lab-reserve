@@ -63,3 +63,9 @@ class AuthResponse(BaseModel):
     refresh_token: str
     expires_in: int
     account: AuthAccountInfo
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    expires_in: int
