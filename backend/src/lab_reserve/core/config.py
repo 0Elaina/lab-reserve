@@ -18,7 +18,6 @@ class Settings(BaseSettings):
     APP_NAME: str = "lab-reserve"
     APP_ENV: Literal["development", "production", "test"] = "development"
     DEBUG: bool = True
-    API_V1_PREFIX: str = "/api/v1"
 
     # CORS
     CORS_ORIGINS: list[str] = [
