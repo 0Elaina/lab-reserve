@@ -41,12 +41,14 @@ jobs:
         run: uv sync --frozen
 
       - name: Lint with Ruff
-        run: uv run ruff check src/ alembic/env.py
+        run: uv run ruff check src/ alembic/
 
       - name: Check formatting with Ruff
-        run: uv run ruff format --check src/ alembic/env.py
+        run: uv run ruff format --check src/ alembic/
 
       - name: App smoke check
+        env:
+          JWT_SECRET_KEY: ci-smoke-test-jwt-secret-key-32-bytes
         run: >-
           uv run python -c "from fastapi.testclient import TestClient;
           from lab_reserve.main import app;

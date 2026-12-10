@@ -1,6 +1,8 @@
 import asyncio
+import re
 import sys
 
+from lab_reserve.common.constants import PasswordRule, UsernameRule
 from lab_reserve.common.enums import AccountRole, AccountType
 from lab_reserve.core.config import settings
 from lab_reserve.core.database import async_session_factory, engine
@@ -16,10 +18,24 @@ async def seed_admin() -> None:
 
     if not username:
         raise ValueError("INIT_ADMIN_USERNAME 不能为空")
+    if (
+        not (UsernameRule.MIN_LENGTH <= len(username) <= UsernameRule.MAX_LENGTH)
+        or re.fullmatch(UsernameRule.PATTERN, username) is None
+    ):
+        raise ValueError(
+            f"INIT_ADMIN_USERNAME 须为 {UsernameRule.MIN_LENGTH}~{UsernameRule.MAX_LENGTH} "
+            "位英文字母、数字或 _.- 组合"
+        )
     if not password:
         raise ValueError("INIT_ADMIN_PASSWORD 不能为空, 请先在 .env 中配置")
-    if len(password) < 8:
-        raise ValueError("INIT_ADMIN_PASSWORD 长度不能少于 8 位")
+    if (
+        not (PasswordRule.MIN_LENGTH <= len(password) <= PasswordRule.MAX_LENGTH)
+        or re.fullmatch(PasswordRule.PATTERN, password) is None
+    ):
+        raise ValueError(
+            f"INIT_ADMIN_PASSWORD 须为 {PasswordRule.MIN_LENGTH}~{PasswordRule.MAX_LENGTH} "
+            "位可打印 ASCII 字符"
+        )
 
     async with async_session_factory() as session:
         repo = UserAccountRepository(session)
