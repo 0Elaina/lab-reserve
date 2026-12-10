@@ -49,12 +49,16 @@ type(scope): 简短摘要
 
 ### 后端（`backend`）
 
-- 环境变量模板：参照 `backend/.env.example` 创建本地 `backend/.env`（配置应用参数、CORS、SQLite 路径、双 JWT 参数、OpenAI 兼容 LLM 参数与滚动日志参数）。
+- 环境变量模板：参照 `backend/.env.example` 创建本地 `backend/.env`（配置应用参数、CORS、SQLite 路径、双 JWT 参数、初始管理员账号、OpenAI 兼容 LLM 参数与滚动日志参数）。
+- 数据库迁移与初始管理员种子（在 `backend` 目录执行）：
+  - 生成迁移：`uv run alembic revision --autogenerate -m "<说明>"`
+  - 执行迁移：`uv run alembic upgrade head`
+  - 初始化管理员（幂等）：`uv run python -m lab_reserve.scripts.seed_admin`
 - 启动命令（在 `backend` 目录执行，默认端口 `8000`）：
   - `uv run uvicorn lab_reserve.main:app --reload`
-- 常用检查与迁移命令（在 `backend` 目录执行）：
-  - 代码检查：`uv run ruff check src/ alembic/env.py`
-  - 格式化：`uv run ruff format src/ alembic/env.py`
+- 常用检查命令（在 `backend` 目录执行）：
+  - 代码检查：`uv run ruff check src/ alembic/`
+  - 格式化：`uv run ruff format src/ alembic/`
   - 健康检查：`GET http://127.0.0.1:8000/health`（`DEBUG=true` 时 OpenAPI 文档位于 `/docs`）
 
 ### 前端（`frontend`）

@@ -1,0 +1,41 @@
+# 全局错误码与响应规范
+
+## 1. 统一响应信封
+
+所有 REST 接口统一返回 `ApiResponse` 结构，业务成功统一返回 HTTP `200`：
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": {}
+}
+```
+
+业务异常或参数校验失败返回对应 HTTP 状态码，`data` 固定为 `null`。
+
+## 2. 通用错误码（`CommonApiCode`）
+
+| HTTP 状态码 | 错误码 | 默认提示 |
+| ----------- | ------ | -------- |
+| 200 | SUCCESS | 响应成功 |
+| 400 | BAD_REQUEST | 请求参数错误 |
+| 401 | UNAUTHORIZED | 未登录或登录已过期 |
+| 403 | FORBIDDEN | 无权限访问 |
+| 404 | NOT_FOUND | 请求的资源不存在 |
+| 405 | METHOD_NOT_ALLOWED | 请求方法不允许 |
+| 409 | CONFLICT | 数据冲突 |
+| 422 | VALIDATION_ERROR | 参数校验失败 |
+| 429 | TOO_MANY_REQUESTS | 请求过于频繁, 请稍后再试 |
+| 500 | DATABASE_ERROR | 数据库操作异常 |
+| 500 | INTERNAL_SERVER_ERROR | 服务器内部错误 |
+| 503 | SERVICE_UNAVAILABLE | 服务暂不可用 |
+
+## 3. 认证模块错误码（`AuthApiCode`）
+
+| HTTP 状态码 | 错误码 | 默认提示 |
+| ----------- | ------ | -------- |
+| 401 | INVALID_CREDENTIALS | 用户名或密码错误 |
+| 403 | ACCOUNT_DISABLED | 账号已被禁用 |
+| 403 | PORTAL_ACCESS_DENIED | 当前账号无权登录该入口 |
+| 409 | USERNAME_ALREADY_EXISTS | 用户名已存在 |
