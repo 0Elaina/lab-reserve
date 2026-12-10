@@ -1,5 +1,6 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from lab_reserve.common.api_code import CommonApiCode
 from lab_reserve.common.enums import AccountRole, AccountType
@@ -34,11 +35,12 @@ class AuthService:
         if account is not None:
             raise BusinessException(AuthApiCode.USERNAME_ALREADY_EXISTS)
 
-        # 构建新用户账户实体
+        # 构建新用户账户实体（Argon2 哈希在线程池执行，避免阻塞事件循环）
         now = utc_now()
+        password_hash = await run_in_threadpool(hash_password, request.password)
         user_account = UserAccount(
             username=request.username,
-            password_hash=hash_password(request.password),
+            password_hash=password_hash,
             nickname=request.username,
             account_type=AccountType.USER,
             role=AccountRole.USER,
@@ -68,9 +70,11 @@ class AuthService:
     async def login(self, request: LoginRequest, *, account_type: AccountType) -> AuthResponse:
         """校验用户凭据与账户状态并签发登录令牌"""
 
-        # 查询账户并校验密码
+        # 查询账户并在线程池校验密码，避免 Argon2 阻塞事件循环
         account = await self._user_account_repo.get_by_username(request.username)
-        if account is None or not verify_password(request.password, account.password_hash):
+        if account is None or not await run_in_threadpool(
+            verify_password, request.password, account.password_hash
+        ):
             raise BusinessException(AuthApiCode.INVALID_CREDENTIALS)
 
         # 校验账户类型是否匹配当前登录入口

@@ -1,6 +1,8 @@
 from datetime import datetime
+from typing import Any, cast
 
 from sqlalchemy import update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lab_reserve.modules.auth.models import AuthSession
@@ -24,16 +26,30 @@ class AuthSessionRepository:
 
     async def rotate(
         self,
-        auth_session: AuthSession,
+        session_id: str,
         *,
+        expected_refresh_jti: str,
         new_refresh_jti: str,
         new_expires_at: datetime,
-    ) -> AuthSession:
-        """轮换刷新令牌并延长会话过期时间"""
-        auth_session.refresh_jti = new_refresh_jti
-        auth_session.expires_at = new_expires_at
-        await self._session.flush()
-        return auth_session
+        now: datetime,
+    ) -> bool:
+        """原子条件轮换刷新令牌并延长会话过期时间"""
+        stmt = (
+            update(AuthSession)
+            .where(
+                AuthSession.id == session_id,
+                AuthSession.refresh_jti == expected_refresh_jti,
+                AuthSession.revoked_at.is_(None),
+                AuthSession.expires_at > now,
+            )
+            .values(
+                refresh_jti=new_refresh_jti,
+                expires_at=new_expires_at,
+                updated_at=now,
+            )
+        )
+        result = cast(CursorResult[Any], await self._session.execute(stmt))
+        return result.rowcount == 1
 
     async def revoke(self, auth_session: AuthSession, *, revoked_at: datetime) -> AuthSession:
         """吊销单个认证会话"""

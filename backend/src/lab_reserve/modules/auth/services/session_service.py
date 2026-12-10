@@ -117,10 +117,16 @@ class AuthSessionService:
             account_id=account.id, account_type=account_type, role=role, sid=sid
         )
 
-        # 更新会话中的刷新令牌标识与过期时间
-        await self._auth_session_repo.rotate(
-            auth_session, new_refresh_jti=refresh_token.jti, new_expires_at=refresh_token.expires_at
+        # 原子条件更新会话中的刷新令牌标识与过期时间，防止并发重复轮换
+        rotated = await self._auth_session_repo.rotate(
+            auth_session.id,
+            expected_refresh_jti=auth_session.refresh_jti,
+            new_refresh_jti=refresh_token.jti,
+            new_expires_at=refresh_token.expires_at,
+            now=utc_now(),
         )
+        if not rotated:
+            raise BusinessException(CommonApiCode.UNAUTHORIZED, "登录会话已失效, 请重新登录")
 
         # 返回新令牌响应
         return TokenResponse(
