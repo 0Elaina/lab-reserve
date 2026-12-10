@@ -8,7 +8,7 @@
 
 ## 2. 主键与外键约定
 
-- **业务表主键**：统一使用自增整数主键 `INTEGER PRIMARY KEY AUTOINCREMENT`。
+- **业务表主键**：统一使用自增整数主键 `INTEGER PRIMARY KEY`（SQLite 原生隐式自增，不额外声明 `AUTOINCREMENT` 关键字，符合 SQLite 官方性能建议；迁移至 PostgreSQL 时对应自增整型主键）。
 - **会话表主键**：`auth_sessions.id` 会写入 Refresh Token 的 `sid` Claim，使用 32 位小写 UUIDv7 字符串（`VARCHAR(32)`），避免暴露全站会话量。
 - **外键约束**：显式声明外键与删除策略（如 `ON DELETE CASCADE`），不使用隐式逻辑关联替代数据完整性约束。
 

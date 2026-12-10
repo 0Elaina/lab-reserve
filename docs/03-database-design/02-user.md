@@ -8,7 +8,7 @@
 
 | 字段名 | 类型 | 约束(PK/FK/UNIQUE/NOT NULL/DEFAULT) | 说明（枚举须写全映射） |
 | ------ | ---- | ----------------------------------- | ---------------------- |
-| id | INTEGER | PK, AUTO_INCREMENT, NOT NULL | 主键 |
+| id | INTEGER | PK, NOT NULL | 自增主键 |
 | username | VARCHAR(64) | UNIQUE, NOT NULL | 登录用户名（唯一登录标识） |
 | password_hash | VARCHAR(255) | NOT NULL | Argon2 密码哈希 |
 | nickname | VARCHAR(64) | NOT NULL | 用户昵称（注册/初始化默认取 `username`） |
