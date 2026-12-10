@@ -21,8 +21,8 @@ async def seed_admin() -> None:
     if len(password) < 8:
         raise ValueError("INIT_ADMIN_PASSWORD 长度不能少于 8 位")
 
-    async with async_session_factory() as db:
-        repo = UserAccountRepository(db)
+    async with async_session_factory() as session:
+        repo = UserAccountRepository(session)
         existing = await repo.get_by_username(username)
         if existing is not None:
             if existing.account_type == AccountType.ADMIN.value:
@@ -39,7 +39,7 @@ async def seed_admin() -> None:
             status=AccountStatus.ACTIVE.value,
         )
         await repo.create(admin)
-        await db.commit()
+        await session.commit()
         print(f"初始管理员账号 '{username}' 创建成功")
 
 
