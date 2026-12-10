@@ -1,13 +1,16 @@
 import asyncio
 from logging.config import fileConfig
+from typing import Any, Literal
 
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+import lab_reserve.modules.auth.models  # noqa: F401
+import lab_reserve.modules.user.models  # noqa: F401
 from lab_reserve.core.config import settings
-from lab_reserve.core.database import Base
+from lab_reserve.core.database import Base, UTCDateTime
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -23,6 +26,17 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 target_metadata = Base.metadata
 is_sqlite = settings.DATABASE_URL.startswith("sqlite")
+
+
+def render_item(
+    type_: str,
+    obj: Any,
+    _autogen_context: Any,
+) -> str | Literal[False]:
+    if type_ == "type" and isinstance(obj, UTCDateTime):
+        return "sa.DateTime(timezone=True)"
+    return False
+
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -50,6 +64,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         render_as_batch=is_sqlite,
         compare_type=True,
+        render_item=render_item,
     )
 
     with context.begin_transaction():
@@ -62,6 +77,7 @@ def do_run_migrations(connection: Connection) -> None:
         target_metadata=target_metadata,
         render_as_batch=is_sqlite,
         compare_type=True,
+        render_item=render_item,
     )
 
     with context.begin_transaction():

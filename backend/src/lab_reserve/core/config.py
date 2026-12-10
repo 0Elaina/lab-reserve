@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -18,7 +19,6 @@ class Settings(BaseSettings):
     APP_NAME: str = "lab-reserve"
     APP_ENV: Literal["development", "production", "test"] = "development"
     DEBUG: bool = True
-    API_V1_PREFIX: str = "/api/v1"
 
     # CORS
     CORS_ORIGINS: list[str] = [
@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     DATABASE_ECHO: bool = False
 
     # JWT
-    JWT_SECRET_KEY: str = "change-me-in-env"
+    JWT_SECRET_KEY: str = ""
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_EXPIRE_MINUTES: int = 30
     JWT_REFRESH_EXPIRE_DAYS: int = 7
@@ -51,6 +51,20 @@ class Settings(BaseSettings):
     STORAGE_LOCAL_DIR: str = "uploads"
     STORAGE_URL_PREFIX: str = "/uploads"
     STORAGE_PUBLIC_BASE_URL: str = "/uploads"
+
+    # Initial Admin
+    INIT_ADMIN_USERNAME: str = "admin"
+    INIT_ADMIN_PASSWORD: str = ""
+
+    @field_validator("JWT_SECRET_KEY")
+    @classmethod
+    def _validate_jwt_secret_key(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("JWT_SECRET_KEY 不能为空, 请在 .env 或环境变量中配置")
+        if len(stripped.encode("utf-8")) < 32:
+            raise ValueError("JWT_SECRET_KEY 长度不能少于 32 字节")
+        return stripped
 
 
 @lru_cache

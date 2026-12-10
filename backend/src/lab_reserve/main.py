@@ -6,9 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi_pagination import add_pagination
 
-from lab_reserve.api.v1.router import api_v1_router
+from lab_reserve.api.router import root_router
 from lab_reserve.common.exception_handlers import register_exception_handlers
-from lab_reserve.common.response import ApiResponse
 from lab_reserve.core.config import settings
 from lab_reserve.core.database import engine
 from lab_reserve.core.logging import setup_logging
@@ -51,11 +50,7 @@ def create_app() -> FastAPI:
         StaticFiles(directory=resolve_local_storage_dir()),
         name="uploads",
     )
-    app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
-
-    @app.get("/health", response_model=ApiResponse[dict[str, str]], tags=["system"])
-    async def health_check() -> ApiResponse[dict[str, str]]:
-        return ApiResponse.success({"status": "ok"})
+    app.include_router(root_router)
 
     return app
 

@@ -48,7 +48,7 @@ class PageResult[T](AbstractPage[T]):
 
 
 async def paginate_query(
-    db: AsyncSession,
+    session: AsyncSession,
     query: Any,
     params: PageQuery,
     *,
@@ -56,7 +56,7 @@ async def paginate_query(
 ) -> PageResult[Any]:
     with set_page(PageResult):
         result: PageResult[Any] = await apaginate(
-            db,
+            session,
             query,
             params,
             transformer=transformer,
