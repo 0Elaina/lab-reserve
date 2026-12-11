@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     STORAGE_LOCAL_DIR: str = "uploads"
     STORAGE_URL_PREFIX: str = "/uploads"
     STORAGE_PUBLIC_BASE_URL: str = "/uploads"
+    STORAGE_MAX_FILE_SIZE_MB: int = 10
 
     # Initial Admin
     INIT_ADMIN_USERNAME: str = "admin"
