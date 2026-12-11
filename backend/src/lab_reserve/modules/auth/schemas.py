@@ -34,7 +34,7 @@ class RefreshTokenRequest(BaseModel):
 
 
 class AuthAccountInfo(BaseModel):
-    id: int
+    id: str
     username: str
     nickname: str
     avatar_url: str | None = None
@@ -49,7 +49,7 @@ class AuthAccountInfo(BaseModel):
             else None
         )
         return cls(
-            id=account.id,
+            id=str(account.id),
             username=account.username,
             nickname=account.nickname,
             avatar_url=avatar_url,

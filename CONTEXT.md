@@ -38,13 +38,13 @@
 
 - 单仓形态：后端代码置于 `backend`，Web 前端置于 `frontend`，未来新增 Flutter、Electron 等客户端以平级目录扩展。
 - Web 端为单一 React 应用，内部按账号与角色隔离用户端和管理端路由及布局。
-- 后端作为唯一业务与数据入口，对外提供版本化 REST API（基于 FastAPI OpenAPI 契约）及标准 SSE 流式接口，不耦合 Web 专属机制（如浏览器 Cookie 会话）。
+- 后端作为唯一业务与数据入口，对外提供版本化 REST API（基于 FastAPI OpenAPI 契约）及标准 SSE 流式接口，不耦合 Web 专属机制（如浏览器 Cookie 会话）；接口响应中的主键与资源 ID 统一显式序列化为字符串（`str`）。
 - 后端业务代码按领域垂直切片组织于 `modules` 下，各模块路由由 `api/v1/router.py` 聚合，再由 `api/router.py` 的 `root_router` 与 `health` 统一挂载；中间件独立维护于 `middleware`；跨模块无状态鉴权收口于 `core/auth.py`，身份权限枚举（`AccountType`、`AccountRole`）归入 `common/enums.py`；数据库会话使用 `core/database.py` 提供的 `SessionDep`，其余依赖注入优先直接使用 `Annotated[..., Depends(...)]`；不在 `__init__.py` 中做重导出，按具体模块路径直接导入。
 
 ### 账号模型与认证
 
 - 区分 `account_type`（账号大类）与 `role`（权限角色）：`account_type` 包含 `admin` 与 `user`；当前 `admin` 下仅 `admin` 角色，`user` 下仅 `user` 角色，后续按需在各自大类下扩展细分角色。
-- 开放普通用户自助注册且注册后即时激活，管理员权限由初始化种子脚本或管理员授予，管理员可禁用账号。
+- 开放普通用户自助注册且注册后即时激活；C 端与 B 端账号严格隔离，不支持在线将普通用户调整为管理员或在线管理管理员账号，管理员仅由初始化种子脚本维护；管理端仅管理普通用户（查询、启用/禁用、重置密码）。
 - 认证采用双 JWT（短效无状态 Access Token + 长效会话绑定 Refresh Token）：Access Token 统一通过 `Authorization: Bearer <token>` 请求头传输，常规接口鉴权仅做无状态验签与 `account_type`/`role` 校验（不查库）；Refresh Token 携带 `sid` 与 `jti` 关联 `auth_sessions`（不存令牌原文），在登录与刷新环节强制校验账号有效状态与入口大类，并执行原地轮转及重放自动吊销。C 端（`/api/v1/auth/*`）与 B 端（`/api/v1/admin/auth/*`）认证入口分离。
 
 ### 文本与文案规范

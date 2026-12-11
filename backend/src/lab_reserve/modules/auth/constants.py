@@ -9,11 +9,6 @@ class AuthApiCode:
         "INVALID_CREDENTIALS",
         "用户名或密码错误",
     )
-    ACCOUNT_DISABLED = ApiCode(
-        status.HTTP_403_FORBIDDEN,
-        "ACCOUNT_DISABLED",
-        "账号已被禁用",
-    )
     USERNAME_ALREADY_EXISTS = ApiCode(
         status.HTTP_409_CONFLICT,
         "USERNAME_ALREADY_EXISTS",
