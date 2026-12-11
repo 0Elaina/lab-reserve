@@ -1,12 +1,12 @@
 from datetime import datetime
 from typing import Self
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from lab_reserve.common.constants import PasswordRule
 from lab_reserve.common.enums import AccountRole, AccountType
 from lab_reserve.core.storage.service import storage_service
-from lab_reserve.modules.user.constants import UserProfileRule
+from lab_reserve.modules.user.constants import PHONE_PATTERN
 from lab_reserve.modules.user.enums import AccountStatus
 from lab_reserve.modules.user.models import UserAccount
 
@@ -47,18 +47,17 @@ class UserProfileResponse(BaseModel):
 
 
 class UpdateProfileRequest(BaseModel):
-    nickname: str | None = Field(default=None, max_length=UserProfileRule.NICKNAME_MAX_LENGTH)
-    avatar_key: str | None = Field(default=None, max_length=UserProfileRule.AVATAR_KEY_MAX_LENGTH)
-    email: EmailStr | None = Field(default=None, max_length=UserProfileRule.EMAIL_MAX_LENGTH)
-    phone: str | None = Field(default=None, pattern=UserProfileRule.PHONE_PATTERN)
+    model_config = ConfigDict(str_strip_whitespace=True)
 
-    @field_validator("nickname", "avatar_key", "email", "phone", mode="before")
-    @classmethod
-    def _empty_str_to_none(cls, value: object) -> object:
-        if isinstance(value, str):
-            stripped = value.strip()
-            return None if not stripped else stripped
-        return value
+    nickname: str | None = Field(default=None, min_length=1, max_length=32)
+    email: EmailStr | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+
+
+class UpdateAvatarRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    avatar_key: str | None = Field(default=None, min_length=1, max_length=255)
 
 
 class ChangePasswordRequest(BaseModel):
