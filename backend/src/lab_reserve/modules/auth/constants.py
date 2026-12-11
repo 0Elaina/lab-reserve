@@ -19,3 +19,13 @@ class AuthApiCode:
         "PORTAL_ACCESS_DENIED",
         "当前账号无权登录该入口",
     )
+    INVALID_OLD_PASSWORD = ApiCode(
+        status.HTTP_400_BAD_REQUEST,
+        "INVALID_OLD_PASSWORD",
+        "原密码错误",
+    )
+    PASSWORD_UNCHANGED = ApiCode(
+        status.HTTP_400_BAD_REQUEST,
+        "PASSWORD_UNCHANGED",
+        "新密码不能与原密码相同",
+    )

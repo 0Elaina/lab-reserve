@@ -10,6 +10,7 @@ from lab_reserve.modules.auth.constants import AuthApiCode
 from lab_reserve.modules.auth.schemas import (
     AuthAccountInfo,
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     RefreshTokenRequest,
     RegisterRequest,
@@ -162,4 +163,32 @@ class AuthService:
 
         # 吊销当前会话并提交事务
         await self._auth_session_service.revoke(auth_session)
+        await self._session.commit()
+
+    async def change_password(
+        self,
+        account_id: int,
+        request: ChangePasswordRequest,
+        *,
+        account_type: AccountType,
+    ) -> None:
+        """修改当前账号密码并吊销全部活跃会话"""
+        account = await self._user_account_repo.get_by_id(account_id)
+        if account is None:
+            raise BusinessException(CommonApiCode.UNAUTHORIZED, "登录会话无效")
+
+        if account.account_type != account_type:
+            raise BusinessException(AuthApiCode.PORTAL_ACCESS_DENIED)
+
+        if account.status != AccountStatus.ACTIVE:
+            raise BusinessException(CommonApiCode.ACCOUNT_DISABLED)
+
+        if not await verify_password_async(request.old_password, account.password_hash):
+            raise BusinessException(AuthApiCode.INVALID_OLD_PASSWORD)
+
+        if request.new_password == request.old_password:
+            raise BusinessException(AuthApiCode.PASSWORD_UNCHANGED)
+
+        account.password_hash = await hash_password_async(request.new_password)
+        await self._auth_session_service.revoke_all_for_account(account.id)
         await self._session.commit()

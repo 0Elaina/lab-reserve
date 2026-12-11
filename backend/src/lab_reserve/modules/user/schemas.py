@@ -60,15 +60,6 @@ class UpdateAvatarRequest(BaseModel):
     avatar_key: str | None = Field(default=None, min_length=1, max_length=255)
 
 
-class ChangePasswordRequest(BaseModel):
-    old_password: str = Field(min_length=1, max_length=PasswordRule.MAX_LENGTH)
-    new_password: str = Field(
-        min_length=PasswordRule.MIN_LENGTH,
-        max_length=PasswordRule.MAX_LENGTH,
-        pattern=PasswordRule.PATTERN,
-    )
-
-
 class AdminUpdateUserStatusRequest(BaseModel):
     status: AccountStatus
 
