@@ -101,7 +101,16 @@ class StorageService:
     async def delete(self, object_key: str) -> None:
         await self.backend.delete(object_key)
 
-    async def exists(self, object_key: str) -> bool:
+    async def exists(self, object_key: str, *, directory: str | None = None) -> bool:
+        if "\\" in object_key:
+            return False
+        parts = object_key.split("/")
+        if len(parts) < 2 or any(part in {"", ".", ".."} for part in parts):
+            return False
+        if directory is not None:
+            clean_dir = _normalize_directory(directory)
+            if not object_key.startswith(f"{clean_dir}/"):
+                return False
         return await self.backend.exists(object_key)
 
     def build_url(self, object_key: str) -> str:

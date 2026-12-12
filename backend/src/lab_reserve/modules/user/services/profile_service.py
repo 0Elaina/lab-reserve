@@ -49,12 +49,10 @@ class UserProfileService:
         """更新当前用户的头像"""
         account = await self._get_active_account(account_id)
 
-        # 校验头像路径前缀及文件是否存在
-        if request.avatar_key is not None:
-            image_prefix = f"{FileCategory.IMAGE}/"
-            if not request.avatar_key.startswith(image_prefix) or not await storage_service.exists(
-                request.avatar_key
-            ):
-                raise BusinessException(UserApiCode.INVALID_AVATAR)
+        # 校验头像路径归属图片目录及文件是否存在
+        if request.avatar_key is not None and not await storage_service.exists(
+            request.avatar_key, directory=FileCategory.IMAGE
+        ):
+            raise BusinessException(UserApiCode.INVALID_AVATAR)
         account.avatar_key = request.avatar_key
         await self._session.commit()
