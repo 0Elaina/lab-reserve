@@ -1,10 +1,12 @@
 from datetime import datetime
 from typing import Self
 
+from fastapi import Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from lab_reserve.common.constants import PasswordRule
 from lab_reserve.common.enums import AccountRole, AccountType
+from lab_reserve.common.pagination import PageQuery
 from lab_reserve.core.storage.service import storage_service
 from lab_reserve.modules.user.constants import PHONE_PATTERN
 from lab_reserve.modules.user.enums import AccountStatus
@@ -60,11 +62,16 @@ class UpdateAvatarRequest(BaseModel):
     avatar_key: str | None = Field(default=None, min_length=1, max_length=255)
 
 
-class AdminUpdateUserStatusRequest(BaseModel):
+class UserListQuery(PageQuery):
+    keyword: str | None = Query(None, max_length=64)
+    status: AccountStatus | None = Query(None)
+
+
+class UpdateUserStatusRequest(BaseModel):
     status: AccountStatus
 
 
-class AdminResetPasswordRequest(BaseModel):
+class ResetUserPasswordRequest(BaseModel):
     new_password: str = Field(
         min_length=PasswordRule.MIN_LENGTH,
         max_length=PasswordRule.MAX_LENGTH,

@@ -4,6 +4,7 @@ from lab_reserve.common.api_code import CommonApiCode
 from lab_reserve.common.exception import BusinessException
 from lab_reserve.core.storage.service import storage_service
 from lab_reserve.core.storage.types import FileCategory
+from lab_reserve.modules.user.constants import UserApiCode
 from lab_reserve.modules.user.enums import AccountStatus
 from lab_reserve.modules.user.models import UserAccount
 from lab_reserve.modules.user.repository import UserAccountRepository
@@ -54,6 +55,6 @@ class UserProfileService:
             if not request.avatar_key.startswith(image_prefix) or not await storage_service.exists(
                 request.avatar_key
             ):
-                raise BusinessException(CommonApiCode.BAD_REQUEST, "无效的头像文件")
+                raise BusinessException(UserApiCode.INVALID_AVATAR)
         account.avatar_key = request.avatar_key
         await self._session.commit()
