@@ -4,9 +4,11 @@ from fastapi import APIRouter, Depends
 
 from lab_reserve.common.enums import AccountType
 from lab_reserve.common.response import ApiResponse
+from lab_reserve.core.auth import AuthContext, get_auth_context, require_admin
 from lab_reserve.modules.auth.dependencies import get_auth_service
 from lab_reserve.modules.auth.schemas import (
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     RefreshTokenRequest,
     RegisterRequest,
@@ -53,6 +55,16 @@ async def logout(
     return ApiResponse.success()
 
 
+@router.put("/password", summary="修改密码")
+async def change_password(
+    request: ChangePasswordRequest,
+    auth: Annotated[AuthContext, Depends(get_auth_context)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> ApiResponse[None]:
+    await auth_service.change_password(auth.account_id, request, account_type=AccountType.USER)
+    return ApiResponse.success()
+
+
 @admin_router.post("/login", summary="管理端登录")
 async def admin_login(
     request: LoginRequest, auth_service: Annotated[AuthService, Depends(get_auth_service)]
@@ -77,4 +89,14 @@ async def admin_logout(
 ) -> ApiResponse[None]:
 
     await auth_service.logout(request, account_type=AccountType.ADMIN)
+    return ApiResponse.success()
+
+
+@admin_router.put("/password", summary="管理端修改密码")
+async def admin_change_password(
+    request: ChangePasswordRequest,
+    auth: Annotated[AuthContext, Depends(require_admin)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> ApiResponse[None]:
+    await auth_service.change_password(auth.account_id, request, account_type=AccountType.ADMIN)
     return ApiResponse.success()

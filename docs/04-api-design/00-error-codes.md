@@ -12,7 +12,7 @@
 }
 ```
 
-业务异常或参数校验失败返回对应 HTTP 状态码，`data` 固定为 `null`。
+业务异常或参数校验失败返回对应 HTTP 状态码，`data` 固定为 `null`。响应中的主键与资源 ID 统一序列化为字符串；单条修改/状态变更/删除类写接口遵循读写分离约定，成功时 `data` 固定为 `null`。
 
 ## 2. 通用错误码（`CommonApiCode`）
 
@@ -22,6 +22,7 @@
 | 400 | BAD_REQUEST | 请求参数错误 |
 | 401 | UNAUTHORIZED | 未登录或登录已过期 |
 | 403 | FORBIDDEN | 无权限访问 |
+| 403 | ACCOUNT_DISABLED | 账号已被禁用 |
 | 404 | NOT_FOUND | 请求的资源不存在 |
 | 405 | METHOD_NOT_ALLOWED | 请求方法不允许 |
 | 409 | CONFLICT | 数据冲突 |
@@ -35,7 +36,15 @@
 
 | HTTP 状态码 | 错误码 | 默认提示 |
 | ----------- | ------ | -------- |
+| 400 | INVALID_OLD_PASSWORD | 原密码错误 |
+| 400 | PASSWORD_UNCHANGED | 新密码不能与原密码相同 |
 | 401 | INVALID_CREDENTIALS | 用户名或密码错误 |
-| 403 | ACCOUNT_DISABLED | 账号已被禁用 |
 | 403 | PORTAL_ACCESS_DENIED | 当前账号无权登录该入口 |
 | 409 | USERNAME_ALREADY_EXISTS | 用户名已存在 |
+
+## 4. 用户模块错误码（`UserApiCode`）
+
+| HTTP 状态码 | 错误码 | 默认提示 |
+| ----------- | ------ | -------- |
+| 400 | INVALID_AVATAR | 无效的头像文件 |
+| 404 | USER_NOT_FOUND | 用户不存在 |

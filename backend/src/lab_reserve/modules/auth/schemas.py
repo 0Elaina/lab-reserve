@@ -33,8 +33,17 @@ class RefreshTokenRequest(BaseModel):
     refresh_token: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
+class ChangePasswordRequest(BaseModel):
+    old_password: str = Field(min_length=1, max_length=PasswordRule.MAX_LENGTH)
+    new_password: str = Field(
+        min_length=PasswordRule.MIN_LENGTH,
+        max_length=PasswordRule.MAX_LENGTH,
+        pattern=PasswordRule.PATTERN,
+    )
+
+
 class AuthAccountInfo(BaseModel):
-    id: int
+    id: str
     username: str
     nickname: str
     avatar_url: str | None = None
@@ -49,7 +58,7 @@ class AuthAccountInfo(BaseModel):
             else None
         )
         return cls(
-            id=account.id,
+            id=str(account.id),
             username=account.username,
             nickname=account.nickname,
             avatar_url=avatar_url,

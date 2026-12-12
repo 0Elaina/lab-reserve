@@ -6,6 +6,7 @@ from typing import Any, Literal
 import jwt
 import uuid_utils
 from pwdlib import PasswordHash
+from starlette.concurrency import run_in_threadpool
 
 from lab_reserve.common.api_code import CommonApiCode
 from lab_reserve.common.enums import AccountRole, AccountType
@@ -68,6 +69,14 @@ def hash_password(plain_password: str) -> str:
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
     return _password_hash.verify(plain_password, password_hash)
+
+
+async def hash_password_async(plain_password: str) -> str:
+    return await run_in_threadpool(hash_password, plain_password)
+
+
+async def verify_password_async(plain_password: str, password_hash: str) -> bool:
+    return await run_in_threadpool(verify_password, plain_password, password_hash)
 
 
 def _create_token(

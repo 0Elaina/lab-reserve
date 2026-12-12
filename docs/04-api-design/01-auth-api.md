@@ -22,7 +22,7 @@
     "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "expires_in": 1800,
     "account": {
-      "id": 1,
+      "id": "1",
       "username": "alice",
       "nickname": "alice",
       "avatar_url": null,
@@ -62,7 +62,7 @@
     "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "expires_in": 1800,
     "account": {
-      "id": 1,
+      "id": "1",
       "username": "alice",
       "nickname": "alice",
       "avatar_url": null,
@@ -104,7 +104,7 @@
     "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "expires_in": 1800,
     "account": {
-      "id": 1,
+      "id": "1",
       "username": "alice",
       "nickname": "alice",
       "avatar_url": null,
@@ -152,6 +152,39 @@
 | 403 | PORTAL_ACCESS_DENIED |
 | 422 | VALIDATION_ERROR |
 
+## PUT /api/v1/auth/password
+
+用户端修改当前登录 `user` 账号密码，成功后原子吊销该账号全部活跃认证会话。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| ---- | ---- | ---------------------------- | ---- | ---------------------- |
+| Authorization | string | header | ✅ | `Bearer <access_token>` |
+| old_password | string | body | ✅ | 原密码，1~64 位 |
+| new_password | string | body | ✅ | 新密码，8~64 位，仅允许可打印 ASCII 字符（`[\x21-\x7e]`） |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": null
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| ------ | ------ |
+| 400 | INVALID_OLD_PASSWORD |
+| 400 | PASSWORD_UNCHANGED |
+| 401 | UNAUTHORIZED |
+| 403 | PORTAL_ACCESS_DENIED |
+| 403 | ACCOUNT_DISABLED |
+| 422 | VALIDATION_ERROR |
+
 ## POST /api/v1/admin/auth/login
 
 管理端登录，仅允许启用状态的 `admin` 大类账号登录并签发双令牌。
@@ -174,7 +207,7 @@
     "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "expires_in": 1800,
     "account": {
-      "id": 1,
+      "id": "1",
       "username": "admin",
       "nickname": "admin",
       "avatar_url": null,
@@ -216,7 +249,7 @@
     "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "expires_in": 1800,
     "account": {
-      "id": 1,
+      "id": "1",
       "username": "admin",
       "nickname": "admin",
       "avatar_url": null,
@@ -262,4 +295,38 @@
 | ------ | ------ |
 | 401 | UNAUTHORIZED |
 | 403 | PORTAL_ACCESS_DENIED |
+| 422 | VALIDATION_ERROR |
+
+## PUT /api/v1/admin/auth/password
+
+管理端修改当前登录 `admin` 账号密码，成功后原子吊销该账号全部活跃认证会话。
+
+**请求参数**
+
+| 字段 | 类型 | 位置(body/query/path/header) | 必填 | 说明（枚举须写全映射） |
+| ---- | ---- | ---------------------------- | ---- | ---------------------- |
+| Authorization | string | header | ✅ | `Bearer <access_token>`（需 `admin` 账号大类） |
+| old_password | string | body | ✅ | 原密码，1~64 位 |
+| new_password | string | body | ✅ | 新密码，8~64 位，仅允许可打印 ASCII 字符（`[\x21-\x7e]`） |
+
+**响应示例**
+
+```json
+{
+  "code": "SUCCESS",
+  "message": "响应成功",
+  "data": null
+}
+```
+
+**错误码**
+
+| 状态码 | 错误码 |
+| ------ | ------ |
+| 400 | INVALID_OLD_PASSWORD |
+| 400 | PASSWORD_UNCHANGED |
+| 401 | UNAUTHORIZED |
+| 403 | FORBIDDEN |
+| 403 | PORTAL_ACCESS_DENIED |
+| 403 | ACCOUNT_DISABLED |
 | 422 | VALIDATION_ERROR |

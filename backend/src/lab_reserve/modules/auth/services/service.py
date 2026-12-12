@@ -1,16 +1,16 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.concurrency import run_in_threadpool
 
 from lab_reserve.common.api_code import CommonApiCode
 from lab_reserve.common.enums import AccountRole, AccountType
 from lab_reserve.common.exception import BusinessException
 from lab_reserve.common.utils.time_utils import utc_now
-from lab_reserve.core.security import hash_password, verify_password
+from lab_reserve.core.security import hash_password_async, verify_password_async
 from lab_reserve.modules.auth.constants import AuthApiCode
 from lab_reserve.modules.auth.schemas import (
     AuthAccountInfo,
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     RefreshTokenRequest,
     RegisterRequest,
@@ -37,7 +37,7 @@ class AuthService:
 
         # 构建新用户账户实体（Argon2 哈希在线程池执行，避免阻塞事件循环）
         now = utc_now()
-        password_hash = await run_in_threadpool(hash_password, request.password)
+        password_hash = await hash_password_async(request.password)
         user_account = UserAccount(
             username=request.username,
             password_hash=password_hash,
@@ -72,8 +72,8 @@ class AuthService:
 
         # 查询账户并在线程池校验密码，避免 Argon2 阻塞事件循环
         account = await self._user_account_repo.get_by_username(request.username)
-        if account is None or not await run_in_threadpool(
-            verify_password, request.password, account.password_hash
+        if account is None or not await verify_password_async(
+            request.password, account.password_hash
         ):
             raise BusinessException(AuthApiCode.INVALID_CREDENTIALS)
 
@@ -83,7 +83,7 @@ class AuthService:
 
         # 校验账户是否处于启用状态
         if account.status != AccountStatus.ACTIVE:
-            raise BusinessException(AuthApiCode.ACCOUNT_DISABLED)
+            raise BusinessException(CommonApiCode.ACCOUNT_DISABLED)
 
         # 更新最后登录时间、签发令牌并提交事务
         account.last_login_at = utc_now()
@@ -129,7 +129,7 @@ class AuthService:
         if account.status != AccountStatus.ACTIVE:
             await self._auth_session_service.revoke(auth_session)
             await self._session.commit()
-            raise BusinessException(AuthApiCode.ACCOUNT_DISABLED)
+            raise BusinessException(CommonApiCode.ACCOUNT_DISABLED)
 
         # 轮换令牌并提交事务
         tokens = await self._auth_session_service.rotate_tokens(auth_session, account)
@@ -163,4 +163,32 @@ class AuthService:
 
         # 吊销当前会话并提交事务
         await self._auth_session_service.revoke(auth_session)
+        await self._session.commit()
+
+    async def change_password(
+        self,
+        account_id: int,
+        request: ChangePasswordRequest,
+        *,
+        account_type: AccountType,
+    ) -> None:
+        """修改当前账号密码并吊销全部活跃会话"""
+        account = await self._user_account_repo.get_by_id(account_id)
+        if account is None:
+            raise BusinessException(CommonApiCode.UNAUTHORIZED, "登录会话无效")
+
+        if account.account_type != account_type:
+            raise BusinessException(AuthApiCode.PORTAL_ACCESS_DENIED)
+
+        if account.status != AccountStatus.ACTIVE:
+            raise BusinessException(CommonApiCode.ACCOUNT_DISABLED)
+
+        if not await verify_password_async(request.old_password, account.password_hash):
+            raise BusinessException(AuthApiCode.INVALID_OLD_PASSWORD)
+
+        if request.new_password == request.old_password:
+            raise BusinessException(AuthApiCode.PASSWORD_UNCHANGED)
+
+        account.password_hash = await hash_password_async(request.new_password)
+        await self._auth_session_service.revoke_all_for_account(account.id)
         await self._session.commit()

@@ -15,6 +15,7 @@ class CommonApiCode:
     BAD_REQUEST = ApiCode(status.HTTP_400_BAD_REQUEST, "BAD_REQUEST", "请求参数错误")
     UNAUTHORIZED = ApiCode(status.HTTP_401_UNAUTHORIZED, "UNAUTHORIZED", "未登录或登录已过期")
     FORBIDDEN = ApiCode(status.HTTP_403_FORBIDDEN, "FORBIDDEN", "无权限访问")
+    ACCOUNT_DISABLED = ApiCode(status.HTTP_403_FORBIDDEN, "ACCOUNT_DISABLED", "账号已被禁用")
     NOT_FOUND = ApiCode(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "请求的资源不存在")
     METHOD_NOT_ALLOWED = ApiCode(
         status.HTTP_405_METHOD_NOT_ALLOWED,
