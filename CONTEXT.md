@@ -27,7 +27,7 @@
 - [01-project-overview.md](docs/01-project-overview.md)：项目概览、技术选型说明、模块职责拓扑与多端扩展定位
 - [02-feature-requirements.md](docs/02-feature-requirements.md)：用户端与管理端高层功能需求清单
 - [03-database-design/](docs/03-database-design/)：数据库建表通用约定（`00-conventions.md`）与各模块表结构（`01-auth.md`、`02-user.md` 等）
-- [04-api-design/](docs/04-api-design/)：全局错误码表（`00-error-codes.md`）与各模块接口文档（`01-auth-api.md` 等）
+- [04-api-design/](docs/04-api-design/)：全局错误码表（`00-error-codes.md`）与各模块接口文档（`01-auth-api.md`、`02-user-api.md`、`03-files-api.md` 等）
 - [05-engineering-guide.md](docs/05-engineering-guide.md)：开发环境前提、单仓协作约定、代码质量检查与 Git 规则
 
 > 其余模块表结构、接口文档与 AI 详细设计（`docs/06-ai-design.md`）按实现进度在对应模块落地后归档。
@@ -39,6 +39,9 @@
 - 单仓形态：后端代码置于 `backend`，Web 前端置于 `frontend`，未来新增 Flutter、Electron 等客户端以平级目录扩展。
 - Web 端为单一 React 应用，内部按账号与角色隔离用户端和管理端路由及布局。
 - 后端作为唯一业务与数据入口，对外提供版本化 REST API（基于 FastAPI OpenAPI 契约）及标准 SSE 流式接口，不耦合 Web 专属机制（如浏览器 Cookie 会话）；接口响应中的主键与资源 ID 统一显式序列化为字符串（`str`）。
+- REST 接口响应遵循读写分离约定：`GET` 读接口返回完整视图模型或分页 `PageResult[T]`；单条修改/状态变更/删除写接口（`PUT`/`PATCH`/`DELETE`）统一返回 `ApiResponse[None]`（`data: null`，不暴露数据库 `rowcount`）；单条创建接口（`POST`）返回新建资源 `id` 等最小服务端生成标识；批量写操作全量事务型返回变更计数（`affected_count`），部分成功型返回 `succeeded_count` 与 `failed_items`；认证、文件上传等产物接口返回生成的令牌或文件信息。
+- 业务错误码按模块在各自 `constants.py` 中维护模块级 `ApiCode`（如 `AuthApiCode`、`UserApiCode`），跨模块共用错误码归入 `common/api_code.py` 的 `CommonApiCode`，集中登记于 `docs/04-api-design/00-error-codes.md`。
+- 入口与权限前缀（如 `admin_router`）仅保留在路由层，服务、契约、仓储与依赖装配均按业务领域能力本身命名，不耦合调用方权限角色。
 - 后端业务代码按领域垂直切片组织于 `modules` 下，各模块路由由 `api/v1/router.py` 聚合，再由 `api/router.py` 的 `root_router` 与 `health` 统一挂载；中间件独立维护于 `middleware`；跨模块无状态鉴权收口于 `core/auth.py`，身份权限枚举（`AccountType`、`AccountRole`）归入 `common/enums.py`；数据库会话使用 `core/database.py` 提供的 `SessionDep`，其余依赖注入优先直接使用 `Annotated[..., Depends(...)]`；不在 `__init__.py` 中做重导出，按具体模块路径直接导入。
 
 ### 账号模型与认证
