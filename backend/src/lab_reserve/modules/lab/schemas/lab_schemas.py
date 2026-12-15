@@ -16,6 +16,8 @@ class LabOpenHourItem(BaseModel):
 
     @model_validator(mode="after")
     def _validate_time_range(self) -> Self:
+        if self.open_time.tzinfo is not None or self.close_time.tzinfo is not None:
+            raise ValueError("开放时间不能包含时区信息")
         if (
             self.open_time.second != 0
             or self.open_time.microsecond != 0
