@@ -1,7 +1,8 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lab_reserve.common.utils.sql_utils import contains_ilike
@@ -105,6 +106,55 @@ class ReservationRepository:
         """追加状态变更流水"""
         self._session.add(log)
         await self._session.flush()
+
+    async def add_logs(self, logs: list[ReservationLog]) -> None:
+        """批量追加状态变更流水"""
+        if not logs:
+            return
+        self._session.add_all(logs)
+        await self._session.flush()
+
+    async def transition_status(
+        self,
+        reservation_id: int,
+        *,
+        expected_status: ReservationStatus,
+        target_status: ReservationStatus,
+        now: datetime,
+    ) -> bool:
+        """原子条件更新单条预约状态, 防止并发覆盖"""
+        stmt = (
+            update(Reservation)
+            .where(
+                Reservation.id == reservation_id,
+                Reservation.status == expected_status,
+            )
+            .values(status=target_status.value, updated_at=now)
+        )
+        result = cast(CursorResult[Any], await self._session.execute(stmt))
+        return result.rowcount == 1
+
+    async def batch_transition_status(
+        self,
+        reservation_ids: list[int],
+        *,
+        expected_status: ReservationStatus,
+        target_status: ReservationStatus,
+        now: datetime,
+    ) -> set[int]:
+        """批量原子条件更新预约状态, 返回实际完成状态迁移的预约 ID 集合"""
+        if not reservation_ids:
+            return set()
+        stmt = (
+            update(Reservation)
+            .where(
+                Reservation.id.in_(reservation_ids),
+                Reservation.status == expected_status,
+            )
+            .values(status=target_status.value, updated_at=now)
+            .returning(Reservation.id)
+        )
+        return set((await self._session.execute(stmt)).scalars().all())
 
     async def get_by_id(self, reservation_id: int) -> Reservation | None:
         """根据主键 ID 查询预约记录"""

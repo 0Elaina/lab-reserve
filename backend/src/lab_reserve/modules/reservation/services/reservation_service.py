@@ -159,7 +159,16 @@ class ReservationService:
         elif old_status != ReservationStatus.PENDING:
             raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
 
-        reservation.status = ReservationStatus.CANCELLED.value
+        updated = await self._reservation_repo.transition_status(
+            reservation.id,
+            expected_status=ReservationStatus(old_status),
+            target_status=ReservationStatus.CANCELLED,
+            now=now,
+        )
+        if not updated:
+            await self._session.rollback()
+            raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
+
         await self._reservation_repo.add_log(
             ReservationLog(
                 reservation_id=reservation.id,

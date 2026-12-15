@@ -81,7 +81,15 @@ class ReservationReviewService:
         ):
             raise BusinessException(ReservationApiCode.RESERVATION_CONFLICT)
 
-        reservation.status = ReservationStatus.APPROVED.value
+        updated = await self._reservation_repo.transition_status(
+            reservation.id,
+            expected_status=ReservationStatus.PENDING,
+            target_status=ReservationStatus.APPROVED,
+            now=now,
+        )
+        if not updated:
+            raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
+
         await self._reservation_repo.add_log(
             ReservationLog(
                 reservation_id=reservation.id,
@@ -162,7 +170,15 @@ class ReservationReviewService:
                 if reservation.status != ReservationStatus.PENDING:
                     raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
 
-                reservation.status = ReservationStatus.REJECTED.value
+                updated = await self._reservation_repo.transition_status(
+                    reservation.id,
+                    expected_status=ReservationStatus.PENDING,
+                    target_status=ReservationStatus.REJECTED,
+                    now=utc_now(),
+                )
+                if not updated:
+                    raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
+
                 await self._reservation_repo.add_log(
                     ReservationLog(
                         reservation_id=reservation.id,
@@ -205,13 +221,23 @@ class ReservationReviewService:
         if old_status not in (ReservationStatus.PENDING, ReservationStatus.APPROVED):
             raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
 
-        if utc_now() >= reservation.end_time:
+        now = utc_now()
+        if now >= reservation.end_time:
             raise BusinessException(
                 ReservationApiCode.RESERVATION_EXPIRED,
                 "预约已结束, 无法取消",
             )
 
-        reservation.status = ReservationStatus.CANCELLED.value
+        updated = await self._reservation_repo.transition_status(
+            reservation.id,
+            expected_status=ReservationStatus(old_status),
+            target_status=ReservationStatus.CANCELLED,
+            now=now,
+        )
+        if not updated:
+            await self._session.rollback()
+            raise BusinessException(ReservationApiCode.RESERVATION_STATUS_INVALID)
+
         await self._reservation_repo.add_log(
             ReservationLog(
                 reservation_id=reservation.id,
