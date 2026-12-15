@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from lab_reserve.modules.analytics.router import admin_router as admin_analytics_router
 from lab_reserve.modules.auth.router import admin_router as admin_auth_router
 from lab_reserve.modules.auth.router import router as auth_router
 from lab_reserve.modules.files.router import router as files_router
@@ -36,3 +37,4 @@ api_v1_router.include_router(lab_availability_router)
 api_v1_router.include_router(admin_lab_router)
 api_v1_router.include_router(reservation_router)
 api_v1_router.include_router(admin_reservation_router)
+api_v1_router.include_router(admin_analytics_router)
