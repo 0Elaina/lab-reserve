@@ -27,7 +27,7 @@
 - [01-project-overview.md](docs/01-project-overview.md)：项目概览、技术选型说明、模块职责拓扑与多端扩展定位
 - [02-feature-requirements.md](docs/02-feature-requirements.md)：用户端与管理端高层功能需求清单
 - [03-database-design/](docs/03-database-design/)：数据库建表通用约定（`00-conventions.md`）与各模块表结构（`01-auth.md`、`02-user.md`、`03-lab.md`、`04-reservation.md` 等）
-- [04-api-design/](docs/04-api-design/)：全局错误码表（`00-error-codes.md`）与各模块接口文档（`01-auth-api.md`、`02-user-api.md`、`03-files-api.md`、`04-lab-api.md`、`05-reservation-api.md` 等）
+- [04-api-design/](docs/04-api-design/)：全局错误码表（`00-error-codes.md`）与各模块接口文档（`01-auth-api.md`、`02-user-api.md`、`03-files-api.md`、`04-lab-api.md`、`05-reservation-api.md`、`06-analytics-api.md` 等）
 - [05-engineering-guide.md](docs/05-engineering-guide.md)：开发环境前提、单仓协作约定、代码质量检查与 Git 规则
 
 > 其余模块表结构、接口文档与 AI 详细设计（`docs/06-ai-design.md`）按实现进度在对应模块落地后归档。
