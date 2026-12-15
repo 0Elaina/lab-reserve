@@ -1,8 +1,9 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[3]
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
     APP_NAME: str = "lab-reserve"
     APP_ENV: Literal["development", "production", "test"] = "development"
     DEBUG: bool = True
+    APP_TIMEZONE: str = "Asia/Shanghai"
 
     # CORS
     CORS_ORIGINS: list[str] = [
@@ -53,9 +55,26 @@ class Settings(BaseSettings):
     STORAGE_PUBLIC_BASE_URL: str = "/uploads"
     STORAGE_MAX_FILE_SIZE_MB: int = 10
 
+    # Reservation
+    RESERVATION_SLOT_MINUTES: int = Field(default=30, ge=5, le=120)
+    RESERVATION_MIN_DURATION_MINUTES: int = Field(default=30, ge=5, le=1440)
+    RESERVATION_MAX_DURATION_MINUTES: int = Field(default=480, ge=5, le=1440)
+    RESERVATION_MAX_ADVANCE_DAYS: int = Field(default=30, ge=1, le=365)
+    RESERVATION_MAX_ACTIVE_PER_USER: int = Field(default=5, ge=1, le=100)
+
     # Initial Admin
     INIT_ADMIN_USERNAME: str = "admin"
     INIT_ADMIN_PASSWORD: str = ""
+
+    @field_validator("APP_TIMEZONE")
+    @classmethod
+    def _validate_app_timezone(cls, value: str) -> str:
+        stripped = value.strip()
+        try:
+            ZoneInfo(stripped)
+        except ZoneInfoNotFoundError as exc:
+            raise ValueError(f"无效的业务时区配置: {value}") from exc
+        return stripped
 
     @field_validator("JWT_SECRET_KEY")
     @classmethod
@@ -66,6 +85,18 @@ class Settings(BaseSettings):
         if len(stripped.encode("utf-8")) < 32:
             raise ValueError("JWT_SECRET_KEY 长度不能少于 32 字节")
         return stripped
+
+    @model_validator(mode="after")
+    def _validate_reservation_rules(self) -> Self:
+        if 1440 % self.RESERVATION_SLOT_MINUTES != 0:
+            raise ValueError("RESERVATION_SLOT_MINUTES 必须整除 1440")
+        if self.RESERVATION_MIN_DURATION_MINUTES % self.RESERVATION_SLOT_MINUTES != 0:
+            raise ValueError("RESERVATION_MIN_DURATION_MINUTES 必须为步长的整数倍")
+        if self.RESERVATION_MAX_DURATION_MINUTES % self.RESERVATION_SLOT_MINUTES != 0:
+            raise ValueError("RESERVATION_MAX_DURATION_MINUTES 必须为步长的整数倍")
+        if self.RESERVATION_MIN_DURATION_MINUTES > self.RESERVATION_MAX_DURATION_MINUTES:
+            raise ValueError("RESERVATION_MIN_DURATION_MINUTES 不能大于最大时长")
+        return self
 
 
 @lru_cache

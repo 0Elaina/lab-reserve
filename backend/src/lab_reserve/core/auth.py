@@ -39,6 +39,14 @@ async def get_auth_context(
     )
 
 
+async def require_user(
+    auth: Annotated[AuthContext, Depends(get_auth_context)],
+) -> AuthContext:
+    if auth.account_type != AccountType.USER:
+        raise BusinessException(CommonApiCode.FORBIDDEN, "需要普通用户权限")
+    return auth
+
+
 async def require_admin(
     auth: Annotated[AuthContext, Depends(get_auth_context)],
 ) -> AuthContext:
