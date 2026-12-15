@@ -113,7 +113,9 @@ class StorageService:
                 return False
         return await self.backend.exists(object_key)
 
-    def build_url(self, object_key: str) -> str:
+    def build_url(self, object_key: str | None) -> str | None:
+        if object_key is None:
+            return None
         return self.backend.build_url(object_key)
 
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, Select, delete, func, select, update
+from sqlalchemy import CursorResult, Select, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lab_reserve.common.utils.sql_utils import contains_ilike
@@ -17,12 +17,6 @@ class LabRepository:
     async def get_by_id(self, lab_id: int) -> Lab | None:
         """根据主键 ID 查询实验室"""
         return await self._session.get(Lab, lab_id)
-
-    async def get_by_name(self, name: str) -> Lab | None:
-        """根据实验室名称精确查询"""
-        return (
-            await self._session.execute(select(Lab).where(Lab.name == name))
-        ).scalar_one_or_none()
 
     async def get_with_category(
         self, lab_id: int, *, exclude_disabled: bool = False
@@ -82,11 +76,6 @@ class LabRepository:
             self._session.add_all(open_hours)
         # 刷新会话以立即同步变更到当前事务
         await self._session.flush()
-
-    async def count_by_ids(self, lab_ids: list[int]) -> int:
-        """统计指定 ID 列表中存在的实验室数量"""
-        stmt = select(func.count(Lab.id)).where(Lab.id.in_(lab_ids))
-        return int((await self._session.execute(stmt)).scalar_one())
 
     async def create(self, lab: Lab) -> Lab:
         """新增实验室记录"""
