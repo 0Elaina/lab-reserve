@@ -8,6 +8,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 import lab_reserve.modules.auth.models  # noqa: F401
+import lab_reserve.modules.lab.models  # noqa: F401
 import lab_reserve.modules.user.models  # noqa: F401
 from lab_reserve.core.config import settings
 from lab_reserve.core.database import Base, UTCDateTime

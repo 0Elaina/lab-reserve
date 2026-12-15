@@ -48,3 +48,16 @@
 | ----------- | ------ | -------- |
 | 400 | INVALID_AVATAR | 无效的头像文件 |
 | 404 | USER_NOT_FOUND | 用户不存在 |
+
+## 5. 实验室模块错误码（`LabApiCode`）
+
+| HTTP 状态码 | 错误码 | 默认提示 |
+| ----------- | ------ | -------- |
+| 400 | INVALID_COVER | 无效的封面图片 |
+| 400 | INVALID_OPEN_HOURS | 开放时间段存在重叠或格式错误 |
+| 404 | CATEGORY_NOT_FOUND | 实验室分类不存在 |
+| 404 | LAB_NOT_FOUND | 实验室不存在 |
+| 409 | CATEGORY_ALREADY_EXISTS | 实验室分类名称已存在 |
+| 409 | CATEGORY_IN_USE | 该分类下存在实验室, 无法删除 |
+| 409 | LAB_ALREADY_EXISTS | 实验室名称已存在 |
+| 409 | LAB_IN_USE | 该实验室存在关联记录, 无法删除 |
