@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, func, insert, or_, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lab_reserve.common.utils.sql_utils import contains_ilike
+from lab_reserve.common.utils.time_utils import utc_now
 from lab_reserve.modules.lab.models import Lab
 from lab_reserve.modules.reservation.enums import ReservationStatus
 from lab_reserve.modules.reservation.models import Reservation, ReservationLog
@@ -31,17 +32,28 @@ class ReservationRepository:
             ),
         )
 
-    async def acquire_lab_lock(self, lab_id: int) -> None:
-        """对指定实验室加写锁, 串行化冲突校验与写入 (兼容 SQLite 与 PostgreSQL)"""
+    async def acquire_lab_locks(self, lab_ids: list[int]) -> None:
+        """按实验室 ID 升序批量加写锁, 串行化冲突校验与写入 (兼容 SQLite 与 PostgreSQL)"""
+        unique_ids = sorted(set(lab_ids))
+        if not unique_ids:
+            return
         dialect_name = self._session.get_bind().dialect.name
         if dialect_name == "sqlite":
             # 无副作用更新 labs 主键列以在 SQLite 中获取 RESERVED 写锁, 保持 updated_at 不变
             await self._session.execute(
-                update(Lab).where(Lab.id == lab_id).values(id=Lab.id, updated_at=Lab.updated_at)
+                update(Lab)
+                .where(Lab.id.in_(unique_ids))
+                .values(id=Lab.id, updated_at=Lab.updated_at)
             )
             return
 
-        await self._session.execute(select(Lab.id).where(Lab.id == lab_id).with_for_update())
+        await self._session.execute(
+            select(Lab.id).where(Lab.id.in_(unique_ids)).order_by(Lab.id.asc()).with_for_update()
+        )
+
+    async def acquire_lab_lock(self, lab_id: int) -> None:
+        """对单个实验室加写锁 (复用批量实现)"""
+        await self.acquire_lab_locks([lab_id])
 
     async def has_time_conflict(
         self,
@@ -108,11 +120,24 @@ class ReservationRepository:
         await self._session.flush()
 
     async def add_logs(self, logs: list[ReservationLog]) -> None:
-        """批量追加状态变更流水"""
+        """批量写入状态变更流水 (使用 Core 批量插入避免逐条 INSERT)"""
         if not logs:
             return
-        self._session.add_all(logs)
-        await self._session.flush()
+        now = utc_now()
+        rows = [
+            {
+                "reservation_id": log.reservation_id,
+                "action": log.action,
+                "from_status": log.from_status,
+                "to_status": log.to_status,
+                "operator_id": log.operator_id,
+                "operator_type": log.operator_type,
+                "remark": log.remark,
+                "created_at": log.created_at or now,
+            }
+            for log in logs
+        ]
+        await self._session.execute(insert(ReservationLog), rows)
 
     async def transition_status(
         self,
@@ -191,15 +216,58 @@ class ReservationRepository:
             return None
         return (row[0], row[1], row[2])
 
+    async def list_occupied_for_labs(
+        self,
+        lab_ids: list[int],
+        range_start: datetime,
+        range_end: datetime,
+        *,
+        now: datetime,
+    ) -> dict[int, list[tuple[int, datetime, datetime]]]:
+        """批量查询多个实验室在指定时间范围内的有效占位区间"""
+        unique_ids = list(dict.fromkeys(lab_ids))
+        if not unique_ids:
+            return {}
+        stmt = (
+            select(Reservation.lab_id, Reservation.id, Reservation.start_time, Reservation.end_time)
+            .where(
+                Reservation.lab_id.in_(unique_ids),
+                self._occupying_condition(now),
+                Reservation.start_time < range_end,
+                Reservation.end_time > range_start,
+            )
+            .order_by(Reservation.lab_id.asc(), Reservation.start_time.asc(), Reservation.id.asc())
+        )
+        grouped: dict[int, list[tuple[int, datetime, datetime]]] = {
+            lab_id: [] for lab_id in unique_ids
+        }
+        for lab_id, reservation_id, start_time, end_time in (
+            await self._session.execute(stmt)
+        ).all():
+            grouped[int(lab_id)].append((int(reservation_id), start_time, end_time))
+        return grouped
+
+    async def get_by_ids(self, reservation_ids: list[int]) -> dict[int, Reservation]:
+        """批量加载预约记录, 返回 {reservation_id: reservation}"""
+        if not reservation_ids:
+            return {}
+        stmt = select(Reservation).where(Reservation.id.in_(reservation_ids))
+        rows = (await self._session.execute(stmt)).scalars().all()
+        return {item.id: item for item in rows}
+
     async def get_by_ids_with_lab(
-        self, reservation_ids: list[int]
+        self, reservation_ids: list[int], *, populate_existing: bool = False
     ) -> dict[int, tuple[Reservation, Lab]]:
         """批量加载预约及关联实验室, 返回 {reservation_id: (reservation, lab)}"""
+        if not reservation_ids:
+            return {}
         stmt = (
             select(Reservation, Lab)
             .join(Lab, Reservation.lab_id == Lab.id)
             .where(Reservation.id.in_(reservation_ids))
         )
+        if populate_existing:
+            stmt = stmt.execution_options(populate_existing=True)
         rows = (await self._session.execute(stmt)).all()
         return {row[0].id: (row[0], row[1]) for row in rows}
 

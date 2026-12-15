@@ -451,7 +451,7 @@
 
 ## POST /api/v1/admin/reservations/{reservation_id}/approve
 
-管理端审核通过单条待审核预约，校验未过开始时间、实验室开放状态与无时段冲突。
+管理端审核通过单条待审核预约，复核未过开始时间、实验室开放状态、当前容量、当前开放时间与无时段冲突。
 
 **请求参数**
 
@@ -475,7 +475,9 @@
 
 | 状态码 | 错误码 |
 | ------ | ------ |
+| 400 | EXCEEDS_LAB_CAPACITY |
 | 400 | LAB_UNAVAILABLE |
+| 400 | OUTSIDE_OPEN_HOURS |
 | 401 | UNAUTHORIZED |
 | 403 | FORBIDDEN |
 | 404 | RESERVATION_NOT_FOUND |
