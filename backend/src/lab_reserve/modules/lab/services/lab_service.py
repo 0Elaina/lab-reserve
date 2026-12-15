@@ -154,9 +154,7 @@ class LabService:
 
         return BatchAffectedResponse(affected_count=affected)
 
-    async def replace_open_hours(
-        self, lab_id: int, request: ReplaceLabOpenHoursRequest
-    ) -> None:
+    async def replace_open_hours(self, lab_id: int, request: ReplaceLabOpenHoursRequest) -> None:
         """全量替换指定实验室的周开放时间规则"""
         lab = await self._lab_repo.get_by_id(lab_id)
         if lab is None:
