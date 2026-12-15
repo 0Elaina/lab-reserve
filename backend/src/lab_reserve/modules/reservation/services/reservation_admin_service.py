@@ -126,7 +126,7 @@ class ReservationAdminService:
                     await self._session.rollback()
                     raise
                 failed_items.append(
-                    BatchFailedItem(id=str(rid), code=exc.code, message=exc.message)
+                    BatchFailedItem(id=str(rid), code=exc.api_code.code, message=exc.message)
                 )
 
         if succeeded_count > 0:
@@ -177,7 +177,7 @@ class ReservationAdminService:
                     await self._session.rollback()
                     raise
                 failed_items.append(
-                    BatchFailedItem(id=str(rid), code=exc.code, message=exc.message)
+                    BatchFailedItem(id=str(rid), code=exc.api_code.code, message=exc.message)
                 )
 
         if succeeded_count > 0:
