@@ -67,6 +67,25 @@ class LabRepository:
         )
         return list(result.scalars().all())
 
+    async def list_open_hours_by_lab_ids(self, lab_ids: list[int]) -> dict[int, list[LabOpenHour]]:
+        """批量获取多个实验室的开放时段, 按实验室 ID 分组返回"""
+        unique_ids = list(dict.fromkeys(lab_ids))
+        if not unique_ids:
+            return {}
+        result = await self._session.execute(
+            select(LabOpenHour)
+            .where(LabOpenHour.lab_id.in_(unique_ids))
+            .order_by(
+                LabOpenHour.lab_id.asc(),
+                LabOpenHour.day_of_week.asc(),
+                LabOpenHour.open_time.asc(),
+            )
+        )
+        grouped: dict[int, list[LabOpenHour]] = {lab_id: [] for lab_id in unique_ids}
+        for item in result.scalars().all():
+            grouped[item.lab_id].append(item)
+        return grouped
+
     async def replace_open_hours(self, lab_id: int, open_hours: list[LabOpenHour]) -> None:
         """全量替换指定实验室的开放时段"""
 
