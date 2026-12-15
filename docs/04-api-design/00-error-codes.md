@@ -61,3 +61,17 @@
 | 409 | CATEGORY_IN_USE | 该分类下存在实验室, 无法删除 |
 | 409 | LAB_ALREADY_EXISTS | 实验室名称已存在 |
 | 409 | LAB_IN_USE | 该实验室存在关联记录, 无法删除 |
+
+## 6. 预约模块错误码（`ReservationApiCode`）
+
+| HTTP 状态码 | 错误码 | 默认提示 |
+| ----------- | ------ | -------- |
+| 400 | EXCEEDS_LAB_CAPACITY | 预约人数超出实验室最大容纳人数 |
+| 400 | INVALID_RESERVATION_TIME | 预约时间不符合规则 |
+| 400 | LAB_UNAVAILABLE | 实验室当前不可预约 |
+| 400 | OUTSIDE_OPEN_HOURS | 预约时段不在实验室开放时间内 |
+| 400 | RESERVATION_LIMIT_EXCEEDED | 当前有效预约数量已达上限 |
+| 404 | RESERVATION_NOT_FOUND | 预约记录不存在 |
+| 409 | RESERVATION_CONFLICT | 所选时段与已有预约冲突 |
+| 409 | RESERVATION_EXPIRED | 预约已过允许操作时间 |
+| 409 | RESERVATION_STATUS_INVALID | 当前预约状态不允许执行此操作 |
