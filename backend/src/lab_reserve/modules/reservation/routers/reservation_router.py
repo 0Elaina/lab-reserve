@@ -48,43 +48,46 @@ async def create_reservation(
     service: Annotated[ReservationService, Depends(get_reservation_service)],
 ) -> ApiResponse[CreatedIdResponse]:
     """普通用户提交实验室预约申请"""
-    data = await service.create_reservation(auth.account_id, request)
+    data = await service.create_reservation(
+        auth.account_id, request, operator_type=auth.account_type
+    )
     return ApiResponse.success(data)
 
 
 @router.get("", summary="分页查询本人预约记录")
-async def list_user_reservations(
+async def list_my_reservations(
     query: Annotated[ReservationListQuery, Depends()],
     auth: Annotated[AuthContext, Depends(require_user)],
     service: Annotated[ReservationService, Depends(get_reservation_service)],
 ) -> ApiResponse[PageResult[ReservationListItemResponse]]:
     """普通用户分页查询本人预约列表"""
-    data = await service.list_user_reservations(auth.account_id, query)
+    data = await service.list_applicant_reservations(auth.account_id, query)
     return ApiResponse.success(data)
 
 
 @router.get("/{reservation_id}", summary="获取本人预约详情")
-async def get_user_reservation(
+async def get_my_reservation(
     reservation_id: Annotated[int, Path(ge=1)],
     auth: Annotated[AuthContext, Depends(require_user)],
     service: Annotated[ReservationService, Depends(get_reservation_service)],
 ) -> ApiResponse[ReservationDetailResponse]:
     """普通用户查看本人单条预约详情及状态变更记录"""
-    data = await service.get_user_reservation(auth.account_id, reservation_id)
+    data = await service.get_applicant_reservation(auth.account_id, reservation_id)
     return ApiResponse.success(data)
 
 
 @router.post("/{reservation_id}/cancel", summary="取消本人预约")
-async def cancel_user_reservation(
+async def cancel_my_reservation(
     reservation_id: Annotated[int, Path(ge=1)],
     auth: Annotated[AuthContext, Depends(require_user)],
     service: Annotated[ReservationService, Depends(get_reservation_service)],
     request: Annotated[CancelReservationRequest | None, Body()] = None,
 ) -> ApiResponse[None]:
     """普通用户取消本人待审核或未开始的已通过预约"""
-    await service.cancel_user_reservation(
+    await service.cancel_reservation(
         auth.account_id,
         reservation_id,
         request or CancelReservationRequest(),
+        operator_type=auth.account_type,
     )
     return ApiResponse.success()

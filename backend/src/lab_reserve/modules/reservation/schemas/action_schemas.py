@@ -18,7 +18,7 @@ class CancelReservationRequest(BaseModel):
         return _empty_to_none(value)
 
 
-class AdminCancelReservationRequest(BaseModel):
+class ForceCancelReservationRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     reason: str = Field(min_length=1, max_length=200)

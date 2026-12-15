@@ -40,7 +40,11 @@ class ReservationService:
         self._user_repo = UserAccountRepository(session)
 
     async def create_reservation(
-        self, user_id: int, request: CreateReservationRequest
+        self,
+        applicant_id: int,
+        request: CreateReservationRequest,
+        *,
+        operator_type: AccountType,
     ) -> CreatedIdResponse:
         """提交预约申请并写入初始提交流水"""
         now = utc_now()
@@ -52,10 +56,10 @@ class ReservationService:
         # 在事务首个读操作前加实验室写锁, 串行化冲突校验与写入
         await self._reservation_repo.acquire_lab_lock(request.lab_id)
 
-        user = await self._user_repo.get_by_id(user_id)
-        if user is None:
+        account = await self._user_repo.get_by_id(applicant_id)
+        if account is None:
             raise BusinessException(UserApiCode.USER_NOT_FOUND)
-        if user.status != AccountStatus.ACTIVE:
+        if account.status != AccountStatus.ACTIVE:
             raise BusinessException(CommonApiCode.ACCOUNT_DISABLED)
 
         lab = await self._lab_repo.get_by_id(request.lab_id)
@@ -72,7 +76,7 @@ class ReservationService:
         if not is_within_open_ranges(local_start, local_end, open_ranges):
             raise BusinessException(ReservationApiCode.OUTSIDE_OPEN_HOURS)
 
-        active_count = await self._reservation_repo.count_user_active(user_id, now=now)
+        active_count = await self._reservation_repo.count_applicant_active(applicant_id, now=now)
         if active_count >= settings.RESERVATION_MAX_ACTIVE_PER_USER:
             raise BusinessException(ReservationApiCode.RESERVATION_LIMIT_EXCEEDED)
 
@@ -83,7 +87,7 @@ class ReservationService:
 
         reservation = Reservation(
             lab_id=lab.id,
-            user_id=user_id,
+            user_id=applicant_id,
             start_time=request.start_time,
             end_time=request.end_time,
             attendee_count=request.attendee_count,
@@ -94,19 +98,19 @@ class ReservationService:
             action=ReservationLogAction.SUBMIT.value,
             from_status=None,
             to_status=ReservationStatus.PENDING.value,
-            operator_id=user_id,
-            operator_type=AccountType.USER.value,
+            operator_id=applicant_id,
+            operator_type=operator_type.value,
             remark=None,
         )
         await self._reservation_repo.create(reservation, submit_log)
         await self._session.commit()
         return CreatedIdResponse(id=str(reservation.id))
 
-    async def list_user_reservations(
-        self, user_id: int, query: ReservationListQuery
+    async def list_applicant_reservations(
+        self, applicant_id: int, query: ReservationListQuery
     ) -> PageResult[ReservationListItemResponse]:
-        """分页查询当前用户的预约记录"""
-        stmt = self._reservation_repo.build_user_list_query(user_id, query)
+        """分页查询指定申请人的预约记录"""
+        stmt = self._reservation_repo.build_applicant_list_query(applicant_id, query)
         return await paginate_query(
             self._session,
             stmt,
@@ -116,11 +120,11 @@ class ReservationService:
             ],
         )
 
-    async def get_user_reservation(
-        self, user_id: int, reservation_id: int
+    async def get_applicant_reservation(
+        self, applicant_id: int, reservation_id: int
     ) -> ReservationDetailResponse:
-        """查询当前用户的单条预约详情及状态变更记录"""
-        row = await self._reservation_repo.get_with_lab(reservation_id, user_id=user_id)
+        """查询指定申请人的单条预约详情及状态变更记录"""
+        row = await self._reservation_repo.get_with_lab(reservation_id, user_id=applicant_id)
         if row is None:
             raise BusinessException(ReservationApiCode.RESERVATION_NOT_FOUND)
 
@@ -129,11 +133,16 @@ class ReservationService:
         log_items = [ReservationLogItem.of(log, operator_name=name) for log, name in logs]
         return ReservationDetailResponse.of_detail(reservation, lab=lab, logs=log_items)
 
-    async def cancel_user_reservation(
-        self, user_id: int, reservation_id: int, request: CancelReservationRequest
+    async def cancel_reservation(
+        self,
+        applicant_id: int,
+        reservation_id: int,
+        request: CancelReservationRequest,
+        *,
+        operator_type: AccountType,
     ) -> None:
-        """取消当前用户本人符合条件的预约"""
-        row = await self._reservation_repo.get_with_lab(reservation_id, user_id=user_id)
+        """主动取消本人符合条件的预约"""
+        row = await self._reservation_repo.get_with_lab(reservation_id, user_id=applicant_id)
         if row is None:
             raise BusinessException(ReservationApiCode.RESERVATION_NOT_FOUND)
 
@@ -154,11 +163,11 @@ class ReservationService:
         await self._reservation_repo.add_log(
             ReservationLog(
                 reservation_id=reservation.id,
-                action=ReservationLogAction.CANCEL_BY_USER.value,
+                action=ReservationLogAction.CANCEL.value,
                 from_status=old_status,
                 to_status=ReservationStatus.CANCELLED.value,
-                operator_id=user_id,
-                operator_type=AccountType.USER.value,
+                operator_id=applicant_id,
+                operator_type=operator_type.value,
                 remark=request.reason,
             )
         )

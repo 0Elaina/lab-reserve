@@ -71,7 +71,7 @@ CREATE INDEX ix_reservations_user_id_status_end_time ON reservations (user_id, s
 | ------ | ---- | ----------------------------------- | ---------------------- |
 | id | INTEGER | PK, NOT NULL | 自增主键 |
 | reservation_id | INTEGER | FK, NOT NULL | 所属预约 ID，关联 `reservations.id`（`ON DELETE CASCADE`） |
-| action | VARCHAR(32) | NOT NULL | 变更动作：`submit`（用户提交）、`approve`（审核通过）、`reject`（审核驳回）、`cancel_by_user`（用户取消）、`cancel_by_admin`（管理端取消） |
+| action | VARCHAR(32) | NOT NULL | 变更动作：`submit`（提交申请）、`approve`（审核通过）、`reject`（审核驳回）、`cancel`（主动取消）、`force_cancel`（干预取消） |
 | from_status | VARCHAR(16) | NULL | 变更前状态（首次提交为 `NULL`，取值同 `reservations.status`） |
 | to_status | VARCHAR(16) | NOT NULL | 变更后状态（取值同 `reservations.status`） |
 | operator_id | INTEGER | FK, NOT NULL | 操作人账号 ID，关联 `user_accounts.id`（`ON DELETE RESTRICT`） |

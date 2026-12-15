@@ -35,7 +35,7 @@ class ReservationListQuery(PageQuery):
     end_to: AwareDatetime | None = Query(None)
 
 
-class AdminReservationListQuery(ReservationListQuery):
+class ReservationManageListQuery(ReservationListQuery):
     user_id: int | None = Query(None, ge=1)
     keyword: str | None = Query(None, max_length=64)
 
@@ -123,13 +123,13 @@ class ReservationDetailResponse(ReservationListItemResponse):
         )
 
 
-class AdminReservationListItemResponse(ReservationListItemResponse):
+class ReservationManageListItemResponse(ReservationListItemResponse):
     user_id: str
     username: str
     user_nickname: str
 
     @classmethod
-    def of_admin(
+    def of_manage(
         cls,
         reservation: Reservation,
         *,
@@ -154,13 +154,13 @@ class AdminReservationListItemResponse(ReservationListItemResponse):
         )
 
 
-class AdminReservationDetailResponse(AdminReservationListItemResponse):
+class ReservationManageDetailResponse(ReservationManageListItemResponse):
     user_phone: str | None = None
     user_email: str | None = None
     logs: list[ReservationLogItem]
 
     @classmethod
-    def of_admin_detail(
+    def of_manage_detail(
         cls,
         reservation: Reservation,
         *,

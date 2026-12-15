@@ -11,37 +11,37 @@ from lab_reserve.modules.reservation.constants import ReservationApiCode
 from lab_reserve.modules.reservation.enums import ReservationLogAction, ReservationStatus
 from lab_reserve.modules.reservation.models import Reservation, ReservationLog
 from lab_reserve.modules.reservation.repository import ReservationRepository
-from lab_reserve.modules.reservation.schemas.action_schemas import AdminCancelReservationRequest
+from lab_reserve.modules.reservation.schemas.action_schemas import ForceCancelReservationRequest
 from lab_reserve.modules.reservation.schemas.reservation_schemas import (
-    AdminReservationDetailResponse,
-    AdminReservationListItemResponse,
-    AdminReservationListQuery,
     ReservationLogItem,
+    ReservationManageDetailResponse,
+    ReservationManageListItemResponse,
+    ReservationManageListQuery,
 )
 
 
-class ReservationAdminService:
+class ReservationReviewService:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._reservation_repo = ReservationRepository(session)
 
     async def list_reservations(
-        self, query: AdminReservationListQuery
-    ) -> PageResult[AdminReservationListItemResponse]:
-        """管理端多条件分页查询全局预约记录"""
-        stmt = self._reservation_repo.build_admin_list_query(query)
+        self, query: ReservationManageListQuery
+    ) -> PageResult[ReservationManageListItemResponse]:
+        """多条件分页查询全局预约记录"""
+        stmt = self._reservation_repo.build_manage_list_query(query)
         return await paginate_query(
             self._session,
             stmt,
             query,
             transformer=lambda rows: [
-                AdminReservationListItemResponse.of_admin(reservation, lab=lab, user=user)
+                ReservationManageListItemResponse.of_manage(reservation, lab=lab, user=user)
                 for reservation, lab, user in rows
             ],
         )
 
-    async def get_reservation(self, reservation_id: int) -> AdminReservationDetailResponse:
-        """管理端查询单条预约详情及完整状态变更流水"""
+    async def get_reservation(self, reservation_id: int) -> ReservationManageDetailResponse:
+        """查询单条预约完整详情及状态变更流水"""
         row = await self._reservation_repo.get_with_lab_and_user(reservation_id)
         if row is None:
             raise BusinessException(ReservationApiCode.RESERVATION_NOT_FOUND)
@@ -49,13 +49,14 @@ class ReservationAdminService:
         reservation, lab, user = row
         logs = await self._reservation_repo.list_logs_with_operator(reservation.id)
         log_items = [ReservationLogItem.of(log, operator_name=name) for log, name in logs]
-        return AdminReservationDetailResponse.of_admin_detail(
+        return ReservationManageDetailResponse.of_manage_detail(
             reservation, lab=lab, user=user, logs=log_items
         )
 
     async def _approve_one(
         self,
-        admin_id: int,
+        operator_id: int,
+        operator_type: AccountType,
         reservation: Reservation,
         lab: Lab,
         remark: str | None,
@@ -87,15 +88,16 @@ class ReservationAdminService:
                 action=ReservationLogAction.APPROVE.value,
                 from_status=ReservationStatus.PENDING.value,
                 to_status=ReservationStatus.APPROVED.value,
-                operator_id=admin_id,
-                operator_type=AccountType.ADMIN.value,
+                operator_id=operator_id,
+                operator_type=operator_type.value,
                 remark=remark,
             )
         )
 
     async def approve_by_ids(
         self,
-        admin_id: int,
+        operator_id: int,
+        operator_type: AccountType,
         reservation_ids: list[int],
         remark: str | None,
         *,
@@ -119,7 +121,7 @@ class ReservationAdminService:
                 if pair is None:
                     raise BusinessException(ReservationApiCode.RESERVATION_NOT_FOUND)
                 reservation, lab = pair
-                await self._approve_one(admin_id, reservation, lab, remark)
+                await self._approve_one(operator_id, operator_type, reservation, lab, remark)
                 succeeded_count += 1
             except BusinessException as exc:
                 if fail_fast:
@@ -137,7 +139,8 @@ class ReservationAdminService:
 
     async def reject_by_ids(
         self,
-        admin_id: int,
+        operator_id: int,
+        operator_type: AccountType,
         reservation_ids: list[int],
         remark: str,
         *,
@@ -166,8 +169,8 @@ class ReservationAdminService:
                         action=ReservationLogAction.REJECT.value,
                         from_status=ReservationStatus.PENDING.value,
                         to_status=ReservationStatus.REJECTED.value,
-                        operator_id=admin_id,
-                        operator_type=AccountType.ADMIN.value,
+                        operator_id=operator_id,
+                        operator_type=operator_type.value,
                         remark=remark,
                     )
                 )
@@ -186,13 +189,14 @@ class ReservationAdminService:
             await self._session.rollback()
         return BatchPartialResponse(succeeded_count=succeeded_count, failed_items=failed_items)
 
-    async def cancel_reservation(
+    async def force_cancel_reservation(
         self,
-        admin_id: int,
+        operator_id: int,
+        operator_type: AccountType,
         reservation_id: int,
-        request: AdminCancelReservationRequest,
+        request: ForceCancelReservationRequest,
     ) -> None:
-        """管理端干预取消未结束的待审核或已通过预约"""
+        """干预取消未结束的待审核或已通过预约"""
         reservation = await self._reservation_repo.get_by_id(reservation_id)
         if reservation is None:
             raise BusinessException(ReservationApiCode.RESERVATION_NOT_FOUND)
@@ -211,11 +215,11 @@ class ReservationAdminService:
         await self._reservation_repo.add_log(
             ReservationLog(
                 reservation_id=reservation.id,
-                action=ReservationLogAction.CANCEL_BY_ADMIN.value,
+                action=ReservationLogAction.FORCE_CANCEL.value,
                 from_status=old_status,
                 to_status=ReservationStatus.CANCELLED.value,
-                operator_id=admin_id,
-                operator_type=AccountType.ADMIN.value,
+                operator_id=operator_id,
+                operator_type=operator_type.value,
                 remark=request.reason,
             )
         )

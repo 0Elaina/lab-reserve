@@ -1,7 +1,7 @@
 from lab_reserve.core.database import SessionDep
 from lab_reserve.modules.reservation.services.availability_service import LabAvailabilityService
-from lab_reserve.modules.reservation.services.reservation_admin_service import (
-    ReservationAdminService,
+from lab_reserve.modules.reservation.services.reservation_review_service import (
+    ReservationReviewService,
 )
 from lab_reserve.modules.reservation.services.reservation_service import ReservationService
 
@@ -14,5 +14,5 @@ def get_reservation_service(session: SessionDep) -> ReservationService:
     return ReservationService(session)
 
 
-def get_reservation_admin_service(session: SessionDep) -> ReservationAdminService:
-    return ReservationAdminService(session)
+def get_reservation_review_service(session: SessionDep) -> ReservationReviewService:
+    return ReservationReviewService(session)

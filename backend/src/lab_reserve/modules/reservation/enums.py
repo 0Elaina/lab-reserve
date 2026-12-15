@@ -12,5 +12,5 @@ class ReservationLogAction(StrEnum):
     SUBMIT = "submit"
     APPROVE = "approve"
     REJECT = "reject"
-    CANCEL_BY_USER = "cancel_by_user"
-    CANCEL_BY_ADMIN = "cancel_by_admin"
+    CANCEL = "cancel"
+    FORCE_CANCEL = "force_cancel"

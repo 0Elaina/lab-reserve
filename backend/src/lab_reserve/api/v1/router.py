@@ -9,7 +9,7 @@ from lab_reserve.modules.lab.routers.category_router import (
 from lab_reserve.modules.lab.routers.category_router import router as lab_category_router
 from lab_reserve.modules.lab.routers.lab_router import admin_router as admin_lab_router
 from lab_reserve.modules.lab.routers.lab_router import router as lab_router
-from lab_reserve.modules.reservation.routers.admin_reservation_router import (
+from lab_reserve.modules.reservation.routers.reservation_review_router import (
     admin_router as admin_reservation_router,
 )
 from lab_reserve.modules.reservation.routers.reservation_router import (

@@ -9,8 +9,8 @@ from lab_reserve.modules.lab.models import Lab
 from lab_reserve.modules.reservation.enums import ReservationStatus
 from lab_reserve.modules.reservation.models import Reservation, ReservationLog
 from lab_reserve.modules.reservation.schemas.reservation_schemas import (
-    AdminReservationListQuery,
     ReservationListQuery,
+    ReservationManageListQuery,
 )
 from lab_reserve.modules.user.models import UserAccount
 
@@ -62,10 +62,10 @@ class ReservationRepository:
             stmt = stmt.where(Reservation.id != exclude_id)
         return (await self._session.execute(stmt.limit(1))).scalar_one_or_none() is not None
 
-    async def count_user_active(self, user_id: int, *, now: datetime) -> int:
-        """统计用户当前未结束的有效占位预约数量"""
+    async def count_applicant_active(self, applicant_id: int, *, now: datetime) -> int:
+        """统计申请人当前未结束的有效占位预约数量"""
         stmt = select(func.count(Reservation.id)).where(
-            Reservation.user_id == user_id,
+            Reservation.user_id == applicant_id,
             Reservation.end_time > now,
             self._occupying_condition(now),
         )
@@ -178,22 +178,22 @@ class ReservationRepository:
             stmt = stmt.where(Reservation.start_time < query.end_to)
         return stmt
 
-    def build_user_list_query(
-        self, user_id: int, query: ReservationListQuery
+    def build_applicant_list_query(
+        self, applicant_id: int, query: ReservationListQuery
     ) -> Select[tuple[Reservation, Lab]]:
-        """构建 C 端本人预约列表查询语句"""
+        """构建按申请人维度的预约列表查询语句"""
         stmt = (
             select(Reservation, Lab)
             .join(Lab, Reservation.lab_id == Lab.id)
-            .where(Reservation.user_id == user_id)
+            .where(Reservation.user_id == applicant_id)
         )
         stmt = self._apply_common_filters(stmt, query)
         return stmt.order_by(Reservation.created_at.desc(), Reservation.id.desc())
 
-    def build_admin_list_query(
-        self, query: AdminReservationListQuery
+    def build_manage_list_query(
+        self, query: ReservationManageListQuery
     ) -> Select[tuple[Reservation, Lab, UserAccount]]:
-        """构建 B 端全局预约列表查询语句"""
+        """构建全局管理维度的预约列表查询语句"""
         stmt = (
             select(Reservation, Lab, UserAccount)
             .join(Lab, Reservation.lab_id == Lab.id)
