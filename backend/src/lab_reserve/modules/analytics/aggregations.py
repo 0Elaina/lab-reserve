@@ -40,11 +40,19 @@ def compute_open_hours_by_lab(
     start_date: date,
     end_date: date,
     open_hours_by_lab: Mapping[int, Sequence[LabOpenHour]],
+    *,
+    lab_created_dates: Mapping[int, date] | None = None,
 ) -> dict[int, float]:
-    """按当前周开放规则计算各实验室在时间窗内的理论总开放小时数"""
-    weekday_counts = count_weekdays_in_range(start_date, end_date)
+    """按当前周开放规则与实验室创建日期计算各实验室在时间窗内的理论总开放小时数"""
     result: dict[int, float] = {}
     for lab_id, open_hours in open_hours_by_lab.items():
+        created_date = lab_created_dates.get(lab_id) if lab_created_dates else None
+        effective_start = max(start_date, created_date) if created_date is not None else start_date
+        if effective_start > end_date:
+            result[lab_id] = 0.0
+            continue
+
+        weekday_counts = count_weekdays_in_range(effective_start, end_date)
         total_hours = 0.0
         for dow, days in weekday_counts.items():
             if days == 0:

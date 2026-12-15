@@ -56,11 +56,20 @@ class AnalyticsService:
         total_users = await self._analytics_repo.count_regular_users()
         pending_reservations = await self._analytics_repo.count_pending_reservations()
 
-        active_lab_ids = await self._analytics_repo.list_active_lab_ids()
+        active_labs = await self._analytics_repo.list_active_labs()
+        active_lab_ids = [lab_id for lab_id, _ in active_labs]
         active_lab_set = set(active_lab_ids)
+        lab_created_dates = {
+            lab_id: to_app_tz(created_at).date() for lab_id, created_at in active_labs
+        }
         open_hours_by_lab = await self._lab_repo.list_open_hours_by_lab_ids(active_lab_ids)
         total_open_hours = sum(
-            compute_open_hours_by_lab(start_date, end_date, open_hours_by_lab).values()
+            compute_open_hours_by_lab(
+                start_date,
+                end_date,
+                open_hours_by_lab,
+                lab_created_dates=lab_created_dates,
+            ).values()
         )
 
         records = await self._analytics_repo.list_reservation_metrics(
@@ -131,10 +140,20 @@ class AnalyticsService:
                 hours_by_lab[lab_id] += duration_hours(start_time, end_time)
 
         active_lab_ids = [
-            lab_id for lab_id, _, _, _, status in labs if status != LabStatus.DISABLED
+            lab_id for lab_id, _, _, _, status, _ in labs if status != LabStatus.DISABLED
         ]
+        lab_created_dates = {
+            lab_id: to_app_tz(created_at).date()
+            for lab_id, _, _, _, status, created_at in labs
+            if status != LabStatus.DISABLED
+        }
         open_hours_by_lab = await self._lab_repo.list_open_hours_by_lab_ids(active_lab_ids)
-        open_hours_map = compute_open_hours_by_lab(start_date, end_date, open_hours_by_lab)
+        open_hours_map = compute_open_hours_by_lab(
+            start_date,
+            end_date,
+            open_hours_by_lab,
+            lab_created_dates=lab_created_dates,
+        )
 
         items = [
             LabRankingItem(
@@ -146,7 +165,7 @@ class AnalyticsService:
                 approved_hours=round(hours_by_lab[lab_id], 2),
                 utilization_rate=calc_ratio(hours_by_lab[lab_id], open_hours_map.get(lab_id, 0.0)),
             )
-            for lab_id, lab_name, _, category_name, _ in labs
+            for lab_id, lab_name, _, category_name, _, _ in labs
         ]
 
         if query.sort_by == LabRankingSortBy.APPROVED_HOURS:
@@ -170,7 +189,7 @@ class AnalyticsService:
         start_date, end_date, range_start_utc, range_end_utc = self._resolve_window(query)
         categories = await self._analytics_repo.list_categories_with_lab_count()
         labs = await self._analytics_repo.list_labs_with_category()
-        lab_to_category = {lab_id: category_id for lab_id, _, category_id, _, _ in labs}
+        lab_to_category = {lab_id: category_id for lab_id, _, category_id, _, _, _ in labs}
 
         records = await self._analytics_repo.list_reservation_metrics(
             range_start_utc, range_end_utc

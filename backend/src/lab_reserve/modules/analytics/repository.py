@@ -35,22 +35,41 @@ class AnalyticsRepository:
         )
         return int((await self._session.execute(stmt)).scalar_one())
 
-    async def list_active_lab_ids(self) -> list[int]:
-        """查询全部非停用实验室 ID 列表"""
-        stmt = select(Lab.id).where(Lab.status != LabStatus.DISABLED).order_by(Lab.id.asc())
-        return [int(lab_id) for lab_id in (await self._session.execute(stmt)).scalars().all()]
-
-    async def list_labs_with_category(self) -> list[tuple[int, str, int, str, str]]:
-        """查询全部实验室及所属分类基础信息"""
+    async def list_active_labs(self) -> list[tuple[int, datetime]]:
+        """查询全部非停用实验室 ID 与创建时间"""
         stmt = (
-            select(Lab.id, Lab.name, Lab.category_id, LabCategory.name, Lab.status)
+            select(Lab.id, Lab.created_at)
+            .where(Lab.status != LabStatus.DISABLED)
+            .order_by(Lab.id.asc())
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [(int(lab_id), created_at) for lab_id, created_at in rows]
+
+    async def list_labs_with_category(self) -> list[tuple[int, str, int, str, str, datetime]]:
+        """查询全部实验室及所属分类基础信息与创建时间"""
+        stmt = (
+            select(
+                Lab.id,
+                Lab.name,
+                Lab.category_id,
+                LabCategory.name,
+                Lab.status,
+                Lab.created_at,
+            )
             .join(LabCategory, Lab.category_id == LabCategory.id)
             .order_by(Lab.id.asc())
         )
         rows = (await self._session.execute(stmt)).all()
         return [
-            (int(lab_id), str(lab_name), int(category_id), str(category_name), str(status))
-            for lab_id, lab_name, category_id, category_name, status in rows
+            (
+                int(lab_id),
+                str(lab_name),
+                int(category_id),
+                str(category_name),
+                str(status),
+                created_at,
+            )
+            for lab_id, lab_name, category_id, category_name, status, created_at in rows
         ]
 
     async def list_categories_with_lab_count(self) -> list[tuple[int, str, int]]:
