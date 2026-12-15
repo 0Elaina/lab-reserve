@@ -9,6 +9,9 @@ from lab_reserve.modules.lab.routers.category_router import (
 from lab_reserve.modules.lab.routers.category_router import router as lab_category_router
 from lab_reserve.modules.lab.routers.lab_router import admin_router as admin_lab_router
 from lab_reserve.modules.lab.routers.lab_router import router as lab_router
+from lab_reserve.modules.reservation.routers.admin_reservation_router import (
+    admin_router as admin_reservation_router,
+)
 from lab_reserve.modules.reservation.routers.reservation_router import (
     availability_router as lab_availability_router,
 )
@@ -32,3 +35,4 @@ api_v1_router.include_router(lab_router)
 api_v1_router.include_router(lab_availability_router)
 api_v1_router.include_router(admin_lab_router)
 api_v1_router.include_router(reservation_router)
+api_v1_router.include_router(admin_reservation_router)
